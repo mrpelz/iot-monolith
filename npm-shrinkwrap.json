@@ -1,12 +1,12 @@
 {
   "name": "@iot/iot-monolith",
-  "version": "8.20.4",
+  "version": "8.21.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@iot/iot-monolith",
-      "version": "8.20.4",
+      "version": "8.21.0",
       "license": "UNLICENSED",
       "dependencies": {
         "@mrpelz/misc-utils": "7.22.0",
