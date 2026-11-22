@@ -39,6 +39,7 @@ import {
 } from '../../../lib/whirlpool/washer.js';
 import { context } from '../../context.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
+import { notify } from '../../ntfy.js';
 import { ev1527Transport, rfBridge } from '../../tree/bridges.js';
 import { automatedInputLogic } from '../../util.js';
 
@@ -353,6 +354,12 @@ const $init: InitFunction = (room, introspection) => {
     // do not set notification when automation is disabled
     if (!washerNotificationEnable.value) return;
 
+    notify(
+      'Laundry Done',
+      'The washing machine has finished its run.',
+      'notificationWasherDone',
+    );
+
     // do not set notification when ceiling light is on
     if (ceilingLight.main.setState.value) return;
 
@@ -366,6 +373,12 @@ const $init: InitFunction = (room, introspection) => {
   dryerState.finished.observe((_value, _observer, _changed, origin) => {
     // do not set notification when automation is disabled
     if (!dryerNotificationEnable.value) return;
+
+    notify(
+      'Laundry Done',
+      'The dryer has finished its run.',
+      'notificationDryerDone',
+    );
 
     // do not set notification when ceiling light is on and machine transitions to stopped
     if (ceilingLight.main.setState.value) return;

@@ -15,6 +15,8 @@ import { HttpServer } from '../lib/http-server.js';
 import { init } from '../lib/tree/operations/init.js';
 import { Introspection } from '../lib/tree/operations/introspection.js';
 import { Serialization } from '../lib/tree/operations/serialization.js';
+import { isProd } from './environment.js';
+import { notify } from './ntfy.js';
 
 export let cleanup: (() => Promise<void>) | undefined;
 
@@ -166,5 +168,10 @@ export const app = async (): Promise<void> => {
 
   await persistence.restore();
 
-  log.info(() => 'started up successfully');
+  log.info(() => `started up successfully; version: ${version}`);
+  notify(
+    'iot-monolith Started',
+    `iot-monolith@${version} started up successfully in ${isProd ? 'production' : 'development'} environment`,
+    'notificationIotMonolithStartup',
+  );
 };
