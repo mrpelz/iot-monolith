@@ -114,7 +114,7 @@ export class CachePromise<T> {
 
   hit(): boolean {
     if (this.requestTime === null) return false;
-    // eslint-disable-next-line unicorn/prefer-ternary
+
     if (!this._fulfilled) return true;
 
     return Boolean(this._timer);
