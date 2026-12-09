@@ -11,6 +11,7 @@ import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sens
 import { shelly1WithInput } from '../../../lib/tree/devices/shelly1.js';
 import { deviceMap } from '../../../lib/tree/elements/device.js';
 import { getter } from '../../../lib/tree/elements/getter.js';
+import { notifier } from '../../../lib/tree/elements/notifier.js';
 import { Level, ValueType } from '../../../lib/tree/main.js';
 import { InitFunction } from '../../../lib/tree/operations/init.js';
 import { makePathStringRetriever } from '../../../lib/tree/operations/introspection.js';
@@ -22,6 +23,7 @@ import {
 import {
   door as door_,
   lastChange,
+  lastSeen,
 } from '../../../lib/tree/properties/sensors.js';
 import {
   Dryer,
@@ -159,6 +161,10 @@ export const properties = {
       dryerState.isBottomFilterPresent,
     ),
     isDoorOpen: getter(ValueType.BOOLEAN, dryerState.isDoorOpen),
+    isFinished: {
+      lastSeen: lastSeen(context, dryerState.finished),
+      main: notifier(ValueType.NULL, dryerState.finished),
+    },
     isOn: getter(ValueType.BOOLEAN, dryerState.isOn),
     isRunning: getter(ValueType.BOOLEAN, dryerState.isRunning),
     isRunningExcludingFreshFinish: getter(
@@ -186,6 +192,10 @@ export const properties = {
     estimate: getter(ValueType.RAW, washerState.estimate),
     isDoorLocked: getter(ValueType.BOOLEAN, washerState.isDoorLocked),
     isDoorOpen: getter(ValueType.BOOLEAN, washerState.isDoorOpen),
+    isFinished: {
+      lastSeen: lastSeen(context, washerState.finished),
+      main: notifier(ValueType.NULL, washerState.finished),
+    },
     isOn: getter(ValueType.BOOLEAN, washerState.isOn),
     isRunning: getter(ValueType.BOOLEAN, washerState.isRunning),
     isRunningExcludingFreshFinish: getter(

@@ -135,7 +135,9 @@ export const httpHooks = (
       );
     }
 
-    response.write(`${JSON.stringify(state.value)}\n`);
+    if ('value' in state) {
+      response.write(`${JSON.stringify(state.value)}\n`);
+    }
 
     const isFollow = url.searchParams.get('follow') === '1';
     if (!isFollow) {

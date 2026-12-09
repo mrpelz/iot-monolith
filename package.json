@@ -50,10 +50,10 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
-    "@mrpelz/misc-utils": "7.30.6",
-    "@mrpelz/modifiable-date": "7.30.6",
-    "@mrpelz/observable": "7.30.6",
-    "@mrpelz/struct": "7.30.6",
+    "@mrpelz/misc-utils": "7.32.0",
+    "@mrpelz/modifiable-date": "7.32.0",
+    "@mrpelz/observable": "7.32.0",
+    "@mrpelz/struct": "7.32.0",
     "fetch-cookie": "3.2.0",
     "pjlink-control": "1.1.0",
     "prom-client": "15.1.3",
