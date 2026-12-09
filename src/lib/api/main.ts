@@ -197,7 +197,11 @@ export class WebApi {
         [WEB_API_UUID]: this._streamCount.value,
         ...Object.fromEntries(
           Array.from(this._serialization.interactions).map(
-            ([key, interaction]) => [key, interaction.state.value] as const,
+            ([key, interaction]) =>
+              [
+                key,
+                'value' in interaction.state ? interaction.state.value : null,
+              ] as const,
           ),
         ),
       }),

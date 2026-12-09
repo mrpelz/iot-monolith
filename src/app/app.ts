@@ -169,9 +169,12 @@ export const app = async (): Promise<void> => {
   await persistence.restore();
 
   log.info(() => `started up successfully; version: ${version}`);
-  notify(
-    'iot-monolith Started',
-    `iot-monolith@${version} started up successfully in ${isProd ? 'production' : 'development'} environment`,
-    'notificationIotMonolithStartup',
-  );
+
+  if (isProd) {
+    notify(
+      'iot-monolith Started',
+      `iot-monolith@${version} started up successfully in ${isProd ? 'production' : 'development'} environment`,
+      'notificationIotMonolithStartup',
+    );
+  }
 };

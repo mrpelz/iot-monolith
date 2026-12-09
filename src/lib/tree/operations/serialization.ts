@@ -14,6 +14,7 @@ import { NullState, ReadOnlyNullState } from '@mrpelz/observable/state';
 import { v5 as uuidv5 } from 'uuid';
 
 import { isGetter } from '../elements/getter.js';
+import { isNotifier } from '../elements/notifier.js';
 import { isSetter } from '../elements/setter.js';
 import { isTrigger } from '../elements/trigger.js';
 import {
@@ -32,7 +33,8 @@ export enum InteractionType {
 
 export type Interaction<T extends ValueType = ValueType> =
   | {
-      state: AnyReadOnlyObservable<TValueType[T]>;
+      state:
+        AnyReadOnlyObservable<TValueType[T]> | ReadOnlyNullState<TValueType[T]>;
       type: InteractionType.EMIT;
       valueType: T;
     }
@@ -192,7 +194,7 @@ export class Serialization<T extends object> {
 
   private _registerEmitter<V extends ValueType>(
     id: string,
-    state: AnyReadOnlyObservable<any>,
+    state: AnyReadOnlyObservable<any> | ReadOnlyNullState<any>,
     valueType: V,
   ) {
     state.observe((value, _observer, _changed, origin) =>
@@ -226,7 +228,7 @@ export class Serialization<T extends object> {
 
     let props: EmptyObject;
 
-    if (isGetter(object)) {
+    if (isGetter(object) || isNotifier(object)) {
       const { state, ...rest } = object;
       const { valueType } = rest;
       props = rest;

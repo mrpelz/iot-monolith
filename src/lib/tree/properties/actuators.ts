@@ -152,7 +152,7 @@ export const led = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setOn.set(false, offTimer.state));
-  setOn.observe(() => offTimer.state.disable());
+  setOn.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -199,7 +199,7 @@ export const outputNg = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setState.set(false, offTimer.state));
-  setState.observe(() => offTimer.state.disable());
+  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -246,7 +246,7 @@ export const outputNgBuzzer = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setState.set(0, offTimer.state));
-  setState.observe(() => offTimer.state.disable());
+  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -299,7 +299,7 @@ export const outputNgDimmable = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setOn.set(false, offTimer.state));
-  setOn.observe(() => offTimer.state.disable());
+  setOn.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -358,7 +358,7 @@ export const outputNgDimmableRGB = <T extends string>(
       offTimer.state,
     ),
   );
-  setState.observe(() => offTimer.state.disable());
+  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -403,7 +403,7 @@ export const output = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setState.set(false, offTimer.state));
-  setState.observe(() => offTimer.state.disable());
+  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
@@ -477,7 +477,7 @@ export const ledGrouping = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setOn.set(false, offTimer.state));
-  setOn.observe(() => offTimer.state.disable());
+  setOn.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   return {
     $,
@@ -525,7 +525,7 @@ export const outputGrouping = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => setState.set(false, offTimer.state));
-  setState.observe(() => offTimer.state.disable());
+  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   return {
     $,
@@ -666,7 +666,7 @@ export const scene = <T extends string>(
 
   const offTimer = timer(context, 0, false);
   offTimer.state.observe(() => set.set(false, offTimer.state));
-  set.observe(() => offTimer.state.disable());
+  set.observe((value) => offTimer.state[value ? 'start' : 'stop']());
 
   const $init: InitFunction = (self, introspection) => {
     if (!persist) return;
