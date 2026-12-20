@@ -41,6 +41,7 @@ const trackedPerson = (name: string) => {
         personState,
         (state) => state?.since.getTime() ?? null,
       ),
+      'date',
     ),
   } as const;
 };
