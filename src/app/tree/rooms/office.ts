@@ -17,6 +17,7 @@ import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 import { properties as livingRoomProperties } from './living-room.js';
 
 export const devices = {
@@ -50,6 +51,7 @@ export const properties = {
   ceilingLight: devices.ceilingLight.relay,
   floodlight: devices.floodlight.relay,
   floodlightTimer: timer(context, epochs.hour),
+  tracking: trackedRoom('office'),
   window: window(context, devices.windowSensor, 'open'),
 };
 

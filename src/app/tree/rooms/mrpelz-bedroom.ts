@@ -30,8 +30,10 @@ import {
   window,
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 export const devices = {
   bedButton: ev1527ButtonWP07(529_507, ev1527Transport, context),
@@ -127,6 +129,7 @@ export const properties = {
   pressure: devices.roomSensor.pressure,
   standingLamp: devices.standingLamp.relay,
   temperature: devices.roomSensor.temperature,
+  tracking: trackedRoom('mrpelzBedroom'),
   tvoc: devices.roomSensor.tvoc,
   windowLeft: window(context, devices.windowSensorLeft, 'open'),
   windowRight: window(context, devices.windowSensorRight, 'open'),
@@ -418,8 +421,14 @@ const $init: InitFunction = (room, introspection) => {
     wallswitchDoorMiddle,
     wallswitchDoorRight,
   } = instances;
-  const { ceilingLight, heatLamp, ionGenerator, nightLight, standingLamp } =
-    properties;
+  const {
+    ceilingLight,
+    door: door_,
+    heatLamp,
+    ionGenerator,
+    nightLight,
+    standingLamp,
+  } = properties;
   const { allRed, ceilingLightPlus, moodLight, onlyNightLight } = scenes;
 
   const p = makePathStringRetriever(introspection);
@@ -700,6 +709,8 @@ const $init: InitFunction = (room, introspection) => {
       sceneCycle.set(aScene, origin);
     });
   }
+
+  floorplanTracker.registerDoor('mrpelzBedroom', door_.open.state);
 };
 
 export const mrpelzBedroom = {

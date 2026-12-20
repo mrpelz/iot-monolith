@@ -9,6 +9,7 @@ import { timer } from '../../lib/tree/properties/logic.js';
 import { context } from '../context.js';
 import { logger, logicReasoningLevel } from '../logging.js';
 import { every5Seconds } from '../timings.js';
+import { floorplanTracker } from './floorplan-tracker.js';
 import {
   allLights as allLights_,
   allMotion as allMotion_,
@@ -72,10 +73,12 @@ const sonninstraße16: {
   $: 'sonninstraße16';
   entryDoor: typeof hallwayProperties.door;
   firstFloor: typeof firstFloor;
+  floorplanTracker: typeof floorplanTracker;
   level: Level.BUILDING;
 } & ReturnType<typeof sunElevation> = {
   $: 'sonninstraße16' as const,
   firstFloor,
+  floorplanTracker,
   // eslint-disable-next-line sort-keys
   entryDoor: hallwayProperties.door,
   level: Level.BUILDING as const,

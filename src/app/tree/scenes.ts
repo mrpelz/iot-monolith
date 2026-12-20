@@ -18,7 +18,11 @@ export const kitchenAdjacentChillax = scene(
     new SceneMember(hallwayProperties.ceilingLightMiddle.main.setState, false),
     new SceneMember(kitchenProperties.ceilingLight.main.setState, false),
     new SceneMember(kitchenProperties.ledLeftCWhite.brightness.setState, 0),
-    new SceneMember(kitchenProperties.ledLeftFloodlight.brightness.setState, 0),
+    new SceneMember(
+      kitchenProperties.ledLeftFloodlight.brightness.setState,
+      0.5,
+      0,
+    ),
     new SceneMember(
       kitchenProperties.ledLeftWWhite.brightness.setState,
       0.5,
@@ -27,6 +31,7 @@ export const kitchenAdjacentChillax = scene(
     new SceneMember(kitchenProperties.ledRightCWhite.brightness.setState, 0),
     new SceneMember(
       kitchenProperties.ledRightFloodlight.brightness.setState,
+      0.5,
       0,
     ),
     new SceneMember(
@@ -35,7 +40,11 @@ export const kitchenAdjacentChillax = scene(
       0,
     ),
     new SceneMember(livingRoomProperties.ceilingLight.main.setState, false),
-    new SceneMember(livingRoomProperties.standingLamp.main.setState, false),
+    new SceneMember(
+      livingRoomProperties.standingLamp.main.setState,
+      true,
+      false,
+    ),
     new SceneMember(officeProperties.ceilingLight.main.setState, false),
     new SceneMember(officeProperties.floodlight.main.setState, false),
   ],

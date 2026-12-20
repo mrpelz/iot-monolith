@@ -34,6 +34,7 @@ import {
   motionHMMDGuarded,
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { persistence } from '../../persistence.js';
 import { epoch30Seconds } from '../../timings.js';
@@ -46,6 +47,7 @@ import {
   sunElevation,
 } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 export const devices = {
   bathtubButton: ev1527ButtonX1(823_914, ev1527Transport, context),
@@ -104,6 +106,7 @@ export const properties = {
     epochs.second * 10,
     20,
   ),
+  tracking: trackedRoom('tsiaBathroom'),
 };
 
 export const groups = {
@@ -510,7 +513,7 @@ const $init: InitFunction = (room, introspection) => {
     wallswitchMirror,
   } = instances;
   const { allLights } = groups;
-  const { mirrorLight, nightLight } = properties;
+  const { door: door_, mirrorLight, motion, nightLight } = properties;
   const {
     astronomicalTwilightLighting,
     autoLight,
@@ -662,6 +665,9 @@ const $init: InitFunction = (room, introspection) => {
       l(`${p(allLights)} was turned on because scene members not online`),
     );
   });
+
+  floorplanTracker.registerDoor('tsiaBathroom', door_.open.state);
+  floorplanTracker.registerMotion('tsiaBathroom', motion.state);
 };
 
 export const tsiaBathroom = {

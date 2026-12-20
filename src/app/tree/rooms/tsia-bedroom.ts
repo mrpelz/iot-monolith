@@ -16,8 +16,10 @@ import {
   window,
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 export const devices = {
   button: ev1527ButtonX1(4448, ev1527Transport, context),
@@ -55,6 +57,7 @@ export const properties = {
   door: door(context, devices.doorSensor, undefined),
   nightLight: devices.nightLight.relay,
   standingLamp: devices.standingLamp.relay,
+  tracking: trackedRoom('tsiaBedroom'),
   windowRight: window(context, devices.windowSensorRight, 'open'),
 };
 
@@ -77,7 +80,7 @@ const $init: InitFunction = (room, introspection) => {
     wallswitchMiddle,
     wallswitchRight,
   } = instances;
-  const { ceilingLight, nightLight, standingLamp } = properties;
+  const { door: door_, ceilingLight, nightLight, standingLamp } = properties;
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
@@ -184,6 +187,8 @@ const $init: InitFunction = (room, introspection) => {
       ),
     ),
   );
+
+  floorplanTracker.registerDoor('tsiaBedroom', door_.open.state);
 };
 
 export const tsiaBedroom = {

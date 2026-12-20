@@ -21,10 +21,12 @@ import {
 } from '../../../lib/tree/properties/actuators.js';
 import { door } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { every5Seconds, every30Seconds } from '../../timings.js';
 import { automatedInputLogic, manualInputLogic } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 const KIOSK_BASE_URL = 'http://hallway-kiosk.lan.wurstsalat.cloud';
 
@@ -104,6 +106,7 @@ export const properties = {
     'media',
   ),
   motion: devices.ceilingLightFront.input,
+  tracking: trackedRoom('hallway'),
 };
 
 export const groups = {
@@ -177,7 +180,7 @@ const $init: InitFunction = async (room, introspection) => {
     wallswitchMiddle,
   } = instances;
 
-  const { kiosk } = properties;
+  const { door: door_, kiosk, motion } = properties;
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
@@ -257,6 +260,9 @@ const $init: InitFunction = async (room, introspection) => {
       ),
     ),
   );
+
+  floorplanTracker.registerDoor('entry', door_.open.state);
+  floorplanTracker.registerMotion('hallway', motion.state);
 };
 
 export const hallway = {
