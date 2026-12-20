@@ -35,6 +35,7 @@ import {
   motionHMMDGuarded,
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { persistence } from '../../persistence.js';
 import { epoch30Seconds } from '../../timings.js';
@@ -47,6 +48,7 @@ import {
   sunElevation,
 } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 const LIGHT_TIMER_DURATION = epochs.minute * 2;
 
@@ -154,6 +156,7 @@ export const properties = {
     epochs.second * 10,
     20,
   ),
+  tracking: trackedRoom('mrpelzBathroom'),
 };
 
 export const groups = {
@@ -505,8 +508,8 @@ const $init: InitFunction = async (room, introspection) => {
     wallswitchMirrorBottom,
     wallswitchMirrorTop,
   } = instances;
-  const { allLights, allThings } = groups;
-  const { mirrorHeating, mirrorLight, nightLight } = properties;
+  const { allLights, allThings, motion } = groups;
+  const { door: door_, mirrorHeating, mirrorLight, nightLight } = properties;
   const {
     astronomicalTwilightLighting,
     autoLight,
@@ -699,6 +702,9 @@ const $init: InitFunction = async (room, introspection) => {
       l(`${p(allLights)} was turned on because scene members not online`),
     );
   });
+
+  floorplanTracker.registerDoor('mrpelzBathroom', door_.open.state);
+  floorplanTracker.registerMotion('mrpelzBathroom', motion.state);
 };
 
 export const mrpelzBathroom = {

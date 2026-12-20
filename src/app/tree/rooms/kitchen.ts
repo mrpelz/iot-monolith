@@ -16,6 +16,7 @@ import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 export const devices = {
   ceilingLight: sonoffBasic(
@@ -51,6 +52,7 @@ export const properties = {
   ledRightCWhite: devices.ledsRight.ledB,
   ledRightFloodlight: devices.ledsRight.ledW1,
   ledRightWWhite: devices.ledsRight.ledG,
+  tracking: trackedRoom('kitchen'),
   window: window(context, devices.windowSensor, 'open'),
 };
 

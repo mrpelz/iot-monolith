@@ -44,6 +44,7 @@ import { logger, logicReasoningLevel } from '../../logging.js';
 import { every5Seconds, every30Seconds } from '../../timings.js';
 import { overriddenLed, sunlightLeds } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 const AVR_DEBUG_CONNECT = false;
 const PJLINK_DEBUG_CONNECT = false;
@@ -243,6 +244,7 @@ export const properties = {
     devices.terrariumLeds.ledR,
     isTerrariumLedsOverride,
   ),
+  tracking: trackedRoom('livingRoom'),
 };
 
 export const groups = {

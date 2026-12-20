@@ -21,7 +21,7 @@ import {
   SceneMember,
 } from '../../../lib/tree/properties/actuators.js';
 import {
-  door as door_,
+  door,
   lastChange,
   lastSeen,
 } from '../../../lib/tree/properties/sensors.js';
@@ -40,10 +40,12 @@ import {
   WashingMachine,
 } from '../../../lib/whirlpool/washer.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger, logicReasoningLevel } from '../../logging.js';
 import { notify } from '../../ntfy.js';
 import { ev1527Transport, rfBridge } from '../../tree/bridges.js';
 import { automatedInputLogic } from '../../util.js';
+import { trackedRoom } from '../floorplan-tracker.js';
 
 const WASHER_DRYER_DEBUG_CONNECT = false;
 
@@ -145,7 +147,7 @@ export const instances = {
 
 export const properties = {
   ceilingLight: devices.ceilingLight.relay,
-  door: door_(context, devices.doorSensor, undefined),
+  door: door(context, devices.doorSensor, undefined),
   dryer: {
     $: 'dryer' as const,
     isAntiCreaseTumbling: getter(
@@ -186,6 +188,7 @@ export const properties = {
     statusReadable: getter(ValueType.RAW, dryerStateStatusReadable),
   },
   motion: devices.ceilingLight.input,
+  tracking: trackedRoom('storageRoom'),
   washer: {
     $: 'washer' as const,
     activity: getter(ValueType.RAW, washerState.activity),
@@ -254,7 +257,7 @@ export const scenes = {
 
 const $init: InitFunction = (room, introspection) => {
   const { washerDryerBridge } = devices;
-  const { ceilingLight, door, motion } = properties;
+  const { ceilingLight, door: door_, motion } = properties;
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
@@ -348,7 +351,7 @@ const $init: InitFunction = (room, introspection) => {
     washerDryerNotification.set(false, origin);
   });
 
-  door.open.state.observe((value, _observer, _changed, origin) => {
+  door_.open.state.observe((value, _observer, _changed, origin) => {
     if (!value) return;
 
     washerDryerNotification.set(false, origin);
@@ -422,6 +425,9 @@ const $init: InitFunction = (room, introspection) => {
       clearTimeout(notificationPlayTimeout);
     }
   });
+
+  floorplanTracker.registerDoor('storageRoom', door_.open.state);
+  floorplanTracker.registerMotion('storageRoom', motion.state);
 };
 
 export const storageRoom = {
