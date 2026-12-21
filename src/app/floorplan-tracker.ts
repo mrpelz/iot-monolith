@@ -3,5 +3,5 @@ import { logger } from './logging.js';
 
 export const floorplanTracker = new FloorplanTracker({
   logger,
-  url: 'wss://floorplan-tracker.rancher.lan.wurstsalat.cloud/ws',
+  url: 'wss://floorplan-tracker.rancher.lan.wurstsalat.cloud/automation',
 });
