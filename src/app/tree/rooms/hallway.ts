@@ -262,7 +262,7 @@ const $init: InitFunction = async (room, introspection) => {
   );
 
   floorplanTracker.registerDoor('entry', door_.open.state);
-  floorplanTracker.registerMotion('hallway', motion.state);
+  floorplanTracker.registerMotion('room:hallway:area:entryway', motion.state);
 };
 
 export const hallway = {
