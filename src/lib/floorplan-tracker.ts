@@ -15,316 +15,272 @@ export type FloorplanTrackerOptions = {
   silenceMs?: number;
   /** viewer token; leave out for an automation connection */
   token?: string;
-  /** e.g. `ws://floorplan-tracker.lan:8765/ws` */
+  /** e.g. `ws://floorplan-tracker.lan:8765` (the path is replaced by `/automation`) */
   url: string;
 };
 
 export type MotionOptions = {
-  /**
-   * no motion for this long after the sensor went off: the room counts as empty (s). Leave out for the
-   * tracker's default (600 s, or what its Sensors settings say).
-   */
+  /** no motion for this long after the sensor went off: the room counts as empty (s); default: the tracker's */
   emptyAfterS?: number;
 };
 
-export type RoomPerson = {
-  /** 0 … 1: how sure the tracker is */
-  confidence: number;
-  /** a household member's name; null: someone unknown (an unnamed identity or a guest) */
+// What the tracker's /automation endpoint sends, as it sends it (times: epoch ms). See its README,
+// "Automation endpoint", for what each field means.
+
+export type PersonKind = 'guest' | 'member' | 'unknown';
+export type Activity =
+  | 'away'
+  | 'believed'
+  | 'between plans'
+  | 'coverage gap'
+  | 'hidden'
+  | 'out of view'
+  | 'resting'
+  | 'standing'
+  | 'unknown'
+  | 'walking';
+export type Who = {
+  journey: number | null;
+  key: string | null;
+  kind: PersonKind;
   name: string | null;
-  /** true: a camera sees them in the room right now; false: believed to be in it, out of sight */
-  seen: boolean;
+  time: number;
+  uuid: string | null;
 };
-
-export type RoomState = {
-  occupied: boolean;
-  /** everyone seen in the room right now, then everyone believed to be in it */
-  people: RoomPerson[];
-  /** how many people a camera sees in the room right now */
-  seen: number;
+export type Journey = {
+  from: string;
+  id: number;
+  likelyTo: string | null;
+  start: number;
+  through: string[];
+  to: string | null;
 };
+export type Position = { plan: string; x: number; y: number };
+export type Motion = { since: number; state: 'off' | 'on' };
 
-/**
- * What the tracker knows of a sensor it watches itself (a camera door sensor, a device's part), as three
- * observables. `null`: unknown (not connected, nothing reports it, or the picture cannot tell).
- */
-export type SensorObservables<T> = {
-  /** covered by a person right now: `raw` means nothing, `state` holds what it was */
-  occluded: ReadOnlyObservable<boolean | null>;
-  /** what the picture (or the sources) says right now, unfiltered */
-  raw: ReadOnlyObservable<T | null>;
-  /** the sanitized state: what the tracker's events say (held while covered, after a hold time, corrections applied) */
-  state: ReadOnlyObservable<T | null>;
-};
-
-/** a door: open (`true`) or closed (`false`) */
-export type DoorObservables = SensorObservables<boolean>;
-/** a device's part: one of its states (`'on'`, `'off'`; a door part `'open'`, `'closed'`; a stove `'1'`, `'2'` …) */
-export type DeviceObservables = SensorObservables<string>;
-
-export type PersonState = {
-  /** 0 … 1: how sure the tracker is that it is them (walking) or that they are in that room */
+/** someone tracked right now (a journey), by the uuid they go by (`key`) */
+export type TrackedPerson = {
+  activity: Activity;
+  aliases: string[];
+  areas: string[];
+  cameras: string[];
   confidence: number;
-  /** a camera sees them walking right now */
+  headingDeg: number | null;
+  headingRoom: string | null;
+  headingRoomP: number | null;
+  heightM: number | null;
+  journey: Journey;
+  key: string;
+  kind: PersonKind;
+  lastSeen: number | null;
   moving: boolean;
-  /** the room they are in (believed, or seen walking in it); null: not known to be anywhere */
+  name: string | null;
+  position: Position | null;
+  recognizedBy: string[];
   room: string | null;
-  /** since when `room` has had its current value (as far as this client knows) */
-  since: Date;
+  speedMps: number | null;
+  uuid: string | null;
+};
+export type PersonState = Omit<TrackedPerson, 'journey' | 'key' | 'kind'> & {
+  awaySince: number | null;
+  heightLearnedM: number | null;
+  home: boolean | null;
+  journey: Journey | null;
+  journeysLearned: number | null;
+  key: string | null;
+  kind: PersonKind;
+  since: number;
+  typicalSpeedMps: number | null;
+};
+export type RoomPerson = {
+  areas: string[];
+  confidence: number;
+  key: string | null;
+  kind: PersonKind;
+  name: string | null;
+  seen: boolean;
+  speedMps: number | null;
+  uuid: string | null;
+};
+export type RoomState = {
+  areas: string[];
+  devices: { device: string; part: string; state: string }[];
+  doorsOpen: string[];
+  emptyInS: number | null;
+  guests: number;
+  lastEntry: Who | null;
+  lastExit: Who | null;
+  members: number;
+  motion: Motion | null;
+  occupied: boolean;
+  people: RoomPerson[];
+  seen: number;
+  unknown: number;
+  watched: { clearForS: number | null; state: string } | null;
+};
+export type SubareaState = {
+  motion: Motion | null;
+  occupied: boolean;
+  people: RoomPerson[];
+  since: number | null;
+};
+export type HomeState = {
+  anyone: boolean;
+  guests: string[];
+  lastArrival: Who | null;
+  lastDeparture: Who | null;
+  members: string[];
+  unknown: number;
+};
+export type CameraState = {
+  connected: boolean;
+  drift: string | null;
+  fps: number | null;
+  lagS: number | null;
+  people: number;
+};
+export type SensorState<T> = {
+  lastPassedBy: Who | null;
+  occluded: boolean | null;
+  raw: T | null;
+  since: number | null;
+  state: T | null;
+};
+export type DoorState = SensorState<boolean>;
+export type DeviceState = Omit<SensorState<string>, 'lastPassedBy'>;
+
+/** every field as its own observable (reporting only its own changes), and `state`: all of it at once; null: unknown */
+export type Observables<T> = {
+  readonly [K in keyof T]-?: ReadOnlyObservable<T[K] | null>;
+} & { readonly state: ReadOnlyObservable<T | null> };
+
+type Section =
+  | 'cameras'
+  | 'devices'
+  | 'doors'
+  | 'home'
+  | 'people'
+  | 'persons'
+  | 'rooms'
+  | 'subareas';
+const SECTIONS: Section[] = [
+  'cameras',
+  'devices',
+  'doors',
+  'home',
+  'people',
+  'persons',
+  'rooms',
+  'subareas',
+];
+
+type Registered = RegisteredSensor & { observer: Observer };
+type RegisteredSensor = {
+  emptyAfterS?: number;
+  kind: 'door' | 'motion';
+  observable: ReadOnlyObservable<boolean | null>;
+  target: string;
 };
 
-/** a household member, as separate observables (each reports only its own changes); `null`: unknown */
-export type PersonObservables = {
-  /** see PersonState.confidence */
-  confidence: ReadOnlyObservable<number | null>;
-  /** see PersonState.moving */
-  moving: ReadOnlyObservable<boolean | null>;
-  /** see PersonState.room */
-  room: ReadOnlyObservable<string | null>;
-  /** see PersonState.since (epoch) */
-  since: ReadOnlyObservable<number | null>;
-  /** everything at once (as before) */
-  state: ReadOnlyObservable<PersonState | null>;
-};
-
-/** a room, as separate observables (each reports only its own changes); `null`: unknown */
-export type RoomObservables = {
-  /** see RoomState.occupied */
-  occupied: ReadOnlyObservable<boolean | null>;
-  /** see RoomState.people */
-  people: ReadOnlyObservable<RoomPerson[] | null>;
-  /** see RoomState.seen */
-  seen: ReadOnlyObservable<number | null>;
-  /** everything at once (as before) */
-  state: ReadOnlyObservable<RoomState | null>;
-};
-
-// Field names of the tracker's protocol that are not camelCase: kept as constants, so they are sent and
-// read exactly as the tracker spells them (a renamed key is silently ignored by it, or reads as undefined).
+// Field names of the tracker's protocol that are not camelCase: sent exactly as the tracker spells them
 const EMPTY_AFTER_S = 'empty_after_s';
 const REQ_ID = 'req_id';
-const SEEN_NOW = 'seen_now';
-const COVERED_BY_PERSON = 'covered_by_person';
 
-type TrackerPerson = {
-  confidence?: number;
-  name?: string | null;
-  uuid?: string | null;
+type Group = {
+  fields: Map<string, Observable<unknown>>;
+  lookup: () => unknown;
+  state: Observable<unknown>;
 };
-type TrackerRoom = {
-  [SEEN_NOW]?: TrackerPerson[];
-  name: string;
-  occupants?: TrackerPerson[];
-};
-type TrackerPeopleEntry = {
-  area?: string;
-  person?: TrackerPerson | null;
-};
-type TrackerDoorSource = {
-  [COVERED_BY_PERSON]?: boolean;
-  kind?: string;
-  open?: boolean;
-  source?: string;
-};
-type TrackerDoor = {
-  open?: boolean;
-  sources?: TrackerDoorSource[];
-};
-type TrackerDevicePart = {
-  occluded?: boolean;
-  part: string;
-  raw?: string;
-  state?: string;
-};
-type TrackerDevice = {
-  name: string;
-  parts?: TrackerDevicePart[];
-};
-type TrackerStatus = {
-  devices?: TrackerDevice[];
-  doors?: Record<string, TrackerDoor>;
-  people?: TrackerPeopleEntry[];
-  rooms?: TrackerRoom[];
-};
-type TrackerMessage = {
-  device?: string;
-  door?: string;
-  error?: string;
-  ok?: boolean;
-  part?: string;
-  raw?: string;
-  state?: string;
-  status?: TrackerStatus;
-  type?: string;
-};
-
-/** the writable side of SensorObservables */
-type SensorSet<T> = {
-  occluded: Observable<boolean | null>;
-  raw: Observable<T | null>;
-  state: Observable<T | null>;
-};
-
-/** the writable side of PersonObservables / RoomObservables */
-type PersonSet = {
-  confidence: Observable<number | null>;
-  moving: Observable<boolean | null>;
-  room: Observable<string | null>;
-  since: Observable<number | null>;
-  state: Observable<PersonState | null>;
-};
-type RoomSet = {
-  occupied: Observable<boolean | null>;
-  people: Observable<RoomPerson[] | null>;
-  seen: Observable<number | null>;
-  state: Observable<RoomState | null>;
-};
-
-/** a sensor reported to the tracker as hints: a door (open / closed) or a motion sensor (on / off) */
-type Sensor =
-  | {
-      kind: 'door';
-      observable: ReadOnlyObservable<boolean | null>;
-      observer: Observer;
-      target: string;
-    }
-  | {
-      emptyAfterS?: number;
-      kind: 'motion';
-      observable: ReadOnlyObservable<boolean | null>;
-      observer: Observer;
-      target: string;
-    };
-
-/** events after which the status is asked for at once (else it comes within 2 s anyway) */
-const CHANGES = new Set([
-  'arrived',
-  'departed',
-  'device',
-  'door',
-  'entry',
-  'exit',
-  'identity',
-  'lost',
-  'merged',
-  'observed_empty',
-  'transit',
-]);
-
-/** the tracker's name for floor outside every room outline (`open area · <plan>`) */
-const OPEN_AREA = 'open area · ';
 
 const sameJson = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
 export class FloorplanTracker {
-  private static _known(v?: string) {
-    return v && v !== 'unknown' ? v : null;
-  }
-
-  private static _readOnly<T>(set: SensorSet<T>): SensorObservables<T> {
-    return {
-      occluded: new ReadOnlyObservable(set.occluded),
-      raw: new ReadOnlyObservable(set.raw),
-      state: new ReadOnlyObservable(set.state),
-    };
-  }
-
-  private static _toPerson = (p: TrackerPerson, seen: boolean): RoomPerson => ({
-    confidence: Math.round((p.confidence ?? 0) * 1000) / 1000,
-    name: p.name ?? null,
-    seen,
-  });
-
   private readonly _connected = new Observable<boolean>(false);
-  /** by `<device>:<part>` */
-  private readonly _devices = new Map<string, SensorSet<string>>();
-  private readonly _doors = new Map<string, SensorSet<boolean>>();
+  private readonly _groups = new Set<Group>();
   private readonly _log: Input;
-  private readonly _maxReconnectMs: number;
-  private readonly _minReconnectMs: number;
-  private readonly _people = new Map<string, PersonSet>();
+  private readonly _people = new Observable<TrackedPerson[] | null>(null);
   private _reconnectMs: number;
   private _reconnectTimer: NodeJS.Timeout | null = null;
   private _reqId = 0;
-  private readonly _rooms = new Map<string, RoomSet>();
   /** by `<kind>:<target>` */
-  private readonly _sensors = new Map<string, Sensor>();
-  private readonly _silenceMs: number;
+  private readonly _sensors = new Map<string, Registered>();
   private _silenceTimer: NodeJS.Timeout | null = null;
   private _socket: WebSocket | null = null;
-  private _status: TrackerStatus | null = null;
-  private _statusAsked = false;
   private _stopped = true;
+  /** what the tracker sent: section -> id -> entry (null while not connected) */
+  private _view: Map<Section, Map<string, unknown>> | null = null;
 
   /** connected to the tracker right now */
   readonly connected = new ReadOnlyObservable(this._connected);
 
   constructor(private readonly _options: FloorplanTrackerOptions) {
-    this._minReconnectMs = _options.minReconnectMs ?? 1000;
-    this._maxReconnectMs = _options.maxReconnectMs ?? 30_000;
-    this._silenceMs = _options.silenceMs ?? 15_000;
-    this._reconnectMs = this._minReconnectMs;
+    this._reconnectMs = _options.minReconnectMs ?? 1000;
     this._log = _options.logger.getInput({ head: 'FloorplanTracker' });
   }
 
-  private _apply(status: TrackerStatus): void {
-    this._status = status;
-    for (const [name, set] of this._rooms) {
-      this._setRoom(set, this._roomState(name));
+  private _apply(message: Record<string, unknown>): void {
+    if (message.full || !this._view) {
+      this._view = new Map(SECTIONS.map((s) => [s, new Map()]));
     }
-    for (const [name, set] of this._people) {
-      this._setPerson(set, this._personState(name, set.state.value));
+    for (const section of SECTIONS) {
+      const entries = message[section] as Record<string, unknown> | undefined;
+      const map = this._view.get(section);
+      if (!entries || !map) continue;
+      if (section === 'home') {
+        map.set('', entries);
+        continue;
+      }
+      for (const [id, value] of Object.entries(entries)) {
+        if (value === null) map.delete(id);
+        else map.set(id, value);
+      }
     }
-    for (const [name, set] of this._doors) {
-      this._setAll(set, this._doorState(name));
-    }
-    for (const [key, set] of this._devices) {
-      this._setAll(set, this._deviceState(key));
-    }
+    this._update();
   }
 
   private _connect(): void {
     if (this._stopped) return;
     const url = new URL(this._options.url);
+    url.pathname = '/automation';
     if (this._options.token) url.searchParams.set('token', this._options.token);
-
     const socket = new WebSocket(url);
     this._socket = socket;
-
     socket.on('open', () => {
-      this._reconnectMs = this._minReconnectMs;
+      this._reconnectMs = this._options.minReconnectMs ?? 1000;
       this._connected.set(true);
-      this._log.info(() => `connected to ${this._options.url}`);
+      this._log.info(() => `connected to ${url.origin}/automation`);
       this._kick();
-      // what every sensor says now (the tracker forgets nothing of it, but may have restarted)
+      // what every sensor says now (the tracker may have restarted)
       for (const sensor of this._sensors.values()) {
         this._sendSensor(sensor, sensor.observable.value);
       }
     });
-
     socket.on('message', (data, isBinary) => {
       if (isBinary) return;
       this._kick();
-      let message: TrackerMessage;
+      let message: Record<string, unknown>;
       try {
-        message = JSON.parse(data.toString()) as TrackerMessage;
+        message = JSON.parse(data.toString()) as Record<string, unknown>;
       } catch {
         return;
       }
-      this._onMessage(message);
+      if (message.ok === false && message.error) {
+        this._log.error(() => `tracker: ${String(message.error)}`, undefined);
+      }
+      if (message.type === 'automation') this._apply(message);
     });
-
-    socket.on('error', (error) => {
-      this._log.error(() => `connection error: ${error.message}`, error.stack);
-    });
-
+    socket.on('error', (error) =>
+      this._log.error(() => `connection error: ${error.message}`, error.stack),
+    );
     socket.on('close', () => {
       if (this._socket !== socket) return;
       this._socket = null;
       if (this._silenceTimer) clearTimeout(this._silenceTimer);
       this._silenceTimer = null;
-      this._unknown();
+      this._view = null;
+      this._connected.set(false);
+      this._update();
       if (this._stopped) return;
       this._log.info(
         () => `disconnected, reconnecting in ${this._reconnectMs} ms`,
@@ -333,49 +289,40 @@ export class FloorplanTracker {
         this._reconnectTimer = null;
         this._connect();
       }, this._reconnectMs);
-      this._reconnectMs = Math.min(this._maxReconnectMs, this._reconnectMs * 2);
+      this._reconnectMs = Math.min(
+        this._options.maxReconnectMs ?? 30_000,
+        this._reconnectMs * 2,
+      );
     });
   }
 
-  /** a device part as the status has it: unknown (`null`) for `'unknown'` and parts it does not have */
-  private _deviceState(
-    key: string,
-  ): [string | null, string | null, boolean | null] {
-    if (!this._status) return [null, null, null];
-    const at = key.indexOf(':');
-    const device = (this._status.devices ?? []).find(
-      (d) => d.name === key.slice(0, at),
-    );
-    const part = (device?.parts ?? []).find(
-      (p) => p.part === key.slice(at + 1),
-    );
-    if (!part) return [null, null, null];
-
-    return [
-      FloorplanTracker._known(part.state),
-      FloorplanTracker._known(part.raw),
-      part.occluded ?? null,
-    ];
+  /** an entry of the view (null: not connected or not there) */
+  private _entry(section: Section, id: string): unknown {
+    return this._view?.get(section)?.get(id) ?? null;
   }
 
-  /**
-   * A door as the status has it: its state (what door events say); raw: whether any of its sources reads it
-   * open right now; occluded: whether a person covers one of its camera sensors (null: no camera sensor).
-   */
-  private _doorState(
-    name: string,
-  ): [boolean | null, boolean | null, boolean | null] {
-    const door = this._status?.doors?.[name];
-    if (!door) return [null, null, null];
-    const sources = door.sources ?? [];
-    const cameras = sources.filter((s) => s.kind === 'camera sensor');
-    return [
-      door.open ?? null,
-      sources.length > 0 ? sources.some((s) => s.open === true) : null,
-      cameras.length > 0
-        ? cameras.some((s) => s[COVERED_BY_PERSON] === true)
-        : null,
-    ];
+  /** observables for one entry: a field each, and `state` */
+  private _group<T>(
+    keys: (keyof T & string)[],
+    lookup: () => unknown,
+  ): Observables<T> {
+    const value = lookup() as Record<string, unknown> | null;
+    const group: Group = {
+      fields: new Map(
+        keys.map((k) => [
+          k,
+          new Observable<unknown>(value ? (value[k] ?? null) : null),
+        ]),
+      ),
+      lookup,
+      state: new Observable<unknown>(value),
+    };
+    this._groups.add(group);
+    const out: Record<string, ReadOnlyObservable<unknown>> = {
+      state: new ReadOnlyObservable(group.state),
+    };
+    for (const [k, o] of group.fields) out[k] = new ReadOnlyObservable(o);
+    return out as unknown as Observables<T>;
   }
 
   /** the connection is alive: restart the silence timer */
@@ -383,105 +330,41 @@ export class FloorplanTracker {
     if (this._silenceTimer) clearTimeout(this._silenceTimer);
     this._silenceTimer = setTimeout(() => {
       this._log.warning(
-        () => `no message for ${this._silenceMs} ms: reconnecting`,
+        () =>
+          `no message for ${this._options.silenceMs ?? 15_000} ms: reconnecting`,
         undefined,
       );
       this._socket?.terminate();
-    }, this._silenceMs);
+    }, this._options.silenceMs ?? 15_000);
   }
 
-  private _onMessage(message: TrackerMessage): void {
-    if (message.ok === false && message.error) {
-      this._log.error(() => `tracker: ${message.error}`, undefined);
-    }
-    if (message.type === 'hello' || message.type === 'status') {
-      if (message.status) this._apply(message.status);
-      return;
-    }
-    // a device's state changed: at once (the status follows)
-    if (message.type === 'device' && message.device && message.part) {
-      const set = this._devices.get(`${message.device}:${message.part}`);
-      if (set) {
-        const known = (v?: string) => (v && v !== 'unknown' ? v : null);
-        this._set(set.state, known(message.state));
-        this._set(set.raw, known(message.raw));
+  /** a person by a member's or guest's name, a uuid, or a uuid they went by */
+  private _person(who: string): unknown {
+    const persons = this._view?.get('persons');
+    if (!persons) return null;
+    const direct = persons.get(who);
+    if (direct) return direct;
+    const key = who.toLowerCase();
+    for (const p of persons.values() as Iterable<PersonState>) {
+      if (
+        p.name?.toLowerCase() === key ||
+        p.key === who ||
+        p.aliases.includes(who)
+      ) {
+        return p;
       }
     }
-    if (message.type === 'door' && message.door) {
-      const set = this._doors.get(message.door);
-      if (set && message.state) this._set(set.state, message.state === 'open');
-    }
-    // something changed where people are: ask for the status now (once until it comes)
-    if (message.type && CHANGES.has(message.type) && !this._statusAsked) {
-      this._statusAsked = true;
-      setTimeout(() => {
-        this._statusAsked = false;
-        this._send({ type: 'status' });
-      }, 200);
-    }
+    return null;
   }
 
-  // eslint-disable-next-line complexity
-  private _personState(
-    name: string,
-    previous: PersonState | null,
-  ): PersonState | null {
-    if (!this._status) return null;
-    const key = name.toLowerCase();
-    const isThem = (p?: TrackerPerson | null) =>
-      Boolean(p?.name && p.name.toLowerCase() === key);
-
-    let room: string | null = null;
-    let moving = false;
-    let confidence = 0;
-
-    // walking in view: the journey that is most sure it is them
-    for (const entry of this._status.people ?? []) {
-      if (!isThem(entry.person)) continue;
-      const c = entry.person?.confidence ?? 0;
-      if (moving && c <= confidence) continue;
-      moving = true;
-      confidence = c;
-      room =
-        entry.area && !entry.area.startsWith(OPEN_AREA) ? entry.area : null;
-    }
-    // out of sight: the room they are most likely believed to be in
-    if (!moving) {
-      for (const r of this._status.rooms ?? []) {
-        for (const o of r.occupants ?? []) {
-          if (!isThem(o)) continue;
-          const c = o.confidence ?? 0;
-          if (!(c > confidence)) {
-            continue;
-          }
-
-          confidence = c;
-          room = r.name;
-        }
-      }
-    }
-
-    const since =
-      previous && previous.room === room ? previous.since : new Date();
-    return {
-      confidence: Math.round(confidence * 1000) / 1000,
-      moving,
-      room,
-      since,
-    };
-  }
-
-  /** a sensor's report from now on, and its current state at once; replaces one of the same kind and target */
-  private _register(sensor: Omit<Sensor, 'observer'>): Observer {
+  private _register(sensor: RegisteredSensor): Observer {
     const key = `${sensor.kind}:${sensor.target}`;
     this._sensors.get(key)?.observer.remove();
-
-    const entry = { ...sensor } as Sensor;
-    entry.observer = sensor.observable.observe((value) =>
-      this._sendSensor(entry, value),
-    );
+    const entry = {
+      ...sensor,
+      observer: sensor.observable.observe((v) => this._sendSensor(entry, v)),
+    };
     this._sensors.set(key, entry);
-
     this._sendSensor(entry, sensor.observable.value);
     return {
       remove: () => {
@@ -491,186 +374,163 @@ export class FloorplanTracker {
     };
   }
 
-  private _roomState(name: string): RoomState | null {
-    if (!this._status) return null;
-    const room = (this._status.rooms ?? []).find((r) => r.name === name);
-    if (!room) {
-      return { occupied: false, people: [], seen: 0 };
-    }
-    const seen = (room[SEEN_NOW] ?? []).map((p) =>
-      FloorplanTracker._toPerson(p, true),
-    );
-    const believed = (room.occupants ?? []).map((p) =>
-      FloorplanTracker._toPerson(p, false),
-    );
-    const people = [...seen, ...believed];
-    return { occupied: people.length > 0, people, seen: seen.length };
-  }
-
-  private _send(message: Record<string, unknown>): void {
-    if (this._socket?.readyState !== WebSocket.OPEN) return;
+  private _sendSensor(sensor: RegisteredSensor, value: boolean | null): void {
+    if (value === null || this._socket?.readyState !== WebSocket.OPEN) return; // unknown: the tracker keeps what it knows
     this._reqId += 1;
-    this._socket.send(JSON.stringify({ ...message, [REQ_ID]: this._reqId }));
+    this._socket.send(
+      JSON.stringify(
+        sensor.kind === 'door'
+          ? {
+              [REQ_ID]: this._reqId,
+              door: sensor.target,
+              kind: 'door',
+              state: value ? 'open' : 'closed',
+              type: 'hint',
+            }
+          : {
+              [REQ_ID]: this._reqId,
+              kind: 'motion',
+              room: sensor.target,
+              state: value ? 'on' : 'off',
+              type: 'hint',
+              ...(sensor.emptyAfterS !== undefined && {
+                [EMPTY_AFTER_S]: sensor.emptyAfterS,
+              }),
+            },
+      ),
+    );
   }
 
-  private _sendSensor(sensor: Sensor, value: boolean | null): void {
-    if (value === null) return; // unknown: nothing sent, the tracker keeps what it knows
-    if (sensor.kind === 'door') {
-      this._send({
-        door: sensor.target,
-        kind: 'door',
-        state: value ? 'open' : 'closed',
-        type: 'hint',
-      });
-      return;
-    }
-    this._send({
-      kind: 'motion',
-      room: sensor.target,
-      state: value ? 'on' : 'off',
-      type: 'hint',
-      ...(sensor.emptyAfterS !== undefined && {
-        [EMPTY_AFTER_S]: sensor.emptyAfterS,
-      }),
-    });
-  }
-
-  private _set<T>(observable: Observable<T | null>, value: T | null): void {
-    // (objects: set only on a real change, else every status would report one)
+  private _set(observable: Observable<unknown>, value: unknown): void {
+    // (objects: set only on a real change, else every message would report one)
     if (!sameJson(observable.value, value)) observable.set(value);
   }
 
-  private _setAll<T>(
-    set: SensorSet<T>,
-    [state, raw, occluded]: [T | null, T | null, boolean | null],
-  ): void {
-    this._set(set.state, state);
-    this._set(set.raw, raw);
-    this._set(set.occluded, occluded);
-  }
-
-  private _setPerson(set: PersonSet, value: PersonState | null): void {
-    this._set(set.state, value);
-    this._set(set.confidence, value ? value.confidence : null);
-    this._set(set.moving, value ? value.moving : null);
-    this._set(set.room, value ? value.room : null);
-    this._set(set.since, value ? value.since.getTime() : null);
-  }
-
-  private _setRoom(set: RoomSet, value: RoomState | null): void {
-    this._set(set.state, value);
-    this._set(set.occupied, value ? value.occupied : null);
-    this._set(set.people, value ? value.people : null);
-    this._set(set.seen, value ? value.seen : null);
-  }
-
-  /** disconnected: nothing is known any more */
-  private _unknown(): void {
-    this._status = null;
-    this._connected.set(false);
-    for (const set of this._rooms.values()) this._setRoom(set, null);
-    for (const set of this._people.values()) this._setPerson(set, null);
-    for (const set of this._doors.values()) {
-      this._setAll(set, [null, null, null]);
-    }
-    for (const set of this._devices.values()) {
-      this._setAll(set, [null, null, null]);
+  private _update(): void {
+    const people = this._view
+      ? ((this._view.get('people')?.values().toArray() ??
+          []) as TrackedPerson[])
+      : null;
+    this._set(this._people as Observable<unknown>, people);
+    for (const group of this._groups) {
+      const value = group.lookup() as Record<string, unknown> | null;
+      this._set(group.state, value);
+      for (const [k, o] of group.fields) {
+        this._set(o, value ? (value[k] ?? null) : null);
+      }
     }
   }
 
-  /**
-   * A device's part (Sensors → Devices in floorplan-tracker), e.g. `observeDevice('dishwasher', 'running')`:
-   * its sanitized state, its raw reading and whether a person covers it. Unknown is `null`.
-   */
-  observeDevice(device: string, part: string): DeviceObservables {
-    const key = `${device}:${part}`;
-    let set = this._devices.get(key);
-    if (!set) {
-      const [state, raw, occluded] = this._deviceState(key);
-      set = {
-        occluded: new Observable<boolean | null>(occluded),
-        raw: new Observable<string | null>(raw),
-        state: new Observable<string | null>(state),
-      };
-      this._devices.set(key, set);
-    }
-    return FloorplanTracker._readOnly(set);
+  /** a camera: connected, people it sees, how far it runs behind, its drift check */
+  observeCamera(name: string): Observables<CameraState> {
+    return this._group<CameraState>(
+      ['connected', 'drift', 'fps', 'lagS', 'people'],
+      () => this._entry('cameras', name),
+    );
   }
 
-  /**
-   * A door as the tracker sees it (its own camera sensors, hints, corrections), by its name in
-   * floorplan-tracker: `state` open (`true`) / closed (`false`) as its door events say, `raw` whether any
-   * source reads it open right now, `occluded` whether a person covers one of its camera sensors.
-   * (To report a door to the tracker: registerDoor.)
-   */
-  observeDoor(door: string): DoorObservables {
-    let set = this._doors.get(door);
-    if (!set) {
-      const [state, raw, occluded] = this._doorState(door);
-      set = {
-        occluded: new Observable<boolean | null>(occluded),
-        raw: new Observable<boolean | null>(raw),
-        state: new Observable<boolean | null>(state),
-      };
-      this._doors.set(door, set);
-    }
-    return FloorplanTracker._readOnly(set);
+  /** a device's part (Sensors → Devices), e.g. `observeDevice('dishwasher', 'running')` */
+  observeDevice(device: string, part: string): Observables<DeviceState> {
+    return this._group<DeviceState>(['occluded', 'raw', 'since', 'state'], () =>
+      this._entry('devices', `${device}:${part}`),
+    );
   }
 
-  /**
-   * A household member: where they are, as the tracker believes or sees it. `room`, `moving` and
-   * `confidence` each report only their own changes; `state` is all of it at once.
-   */
-  observePerson(name: string): PersonObservables {
-    let set = this._people.get(name);
-    if (!set) {
-      const v = this._personState(name, null);
-      set = {
-        confidence: new Observable<number | null>(v ? v.confidence : null),
-        moving: new Observable<boolean | null>(v ? v.moving : null),
-        room: new Observable<string | null>(v ? v.room : null),
-        since: new Observable<number | null>(v ? v.since.getTime() : null),
-        state: new Observable<PersonState | null>(v),
-      };
-      this._people.set(name, set);
-    }
-    return {
-      confidence: new ReadOnlyObservable(set.confidence),
-      moving: new ReadOnlyObservable(set.moving),
-      room: new ReadOnlyObservable(set.room),
-      since: new ReadOnlyObservable(set.since),
-      state: new ReadOnlyObservable(set.state),
-    };
+  /** a door as the tracker sees it (camera sensors, hints, corrections). To report one: registerDoor */
+  observeDoor(door: string): Observables<DoorState> {
+    return this._group<DoorState>(
+      ['lastPassedBy', 'occluded', 'raw', 'since', 'state'],
+      () => this._entry('doors', door),
+    );
   }
 
-  /**
-   * A room (by its name in floorplan-tracker): who is in it. `occupied`, `people` and `seen` each report
-   * only their own changes; `state` is all of it at once.
-   */
-  observeRoom(name: string): RoomObservables {
-    let set = this._rooms.get(name);
-    if (!set) {
-      const v = this._roomState(name);
-      set = {
-        occupied: new Observable<boolean | null>(v ? v.occupied : null),
-        people: new Observable<RoomPerson[] | null>(v ? v.people : null),
-        seen: new Observable<number | null>(v ? v.seen : null),
-        state: new Observable<RoomState | null>(v),
-      };
-      this._rooms.set(name, set);
-    }
-    return {
-      occupied: new ReadOnlyObservable(set.occupied),
-      people: new ReadOnlyObservable(set.people),
-      seen: new ReadOnlyObservable(set.seen),
-      state: new ReadOnlyObservable(set.state),
-    };
+  /** the household: who is home, arrivals and departures */
+  observeHome(): Observables<HomeState> {
+    return this._group<HomeState>(
+      [
+        'anyone',
+        'guests',
+        'lastArrival',
+        'lastDeparture',
+        'members',
+        'unknown',
+      ],
+      () => this._entry('home', ''),
+    );
   }
 
-  /**
-   * A door's state for the tracker, from a sensor: `true` open, `false` closed, `null` unknown (not sent).
-   * `door` is the door's name in floorplan-tracker (the room beyond it). Returns an Observer to stop.
-   */
+  /** everyone tracked right now (one per journey), named or not; null while not connected */
+  observePeople(): ReadOnlyObservable<TrackedPerson[] | null> {
+    return new ReadOnlyObservable(this._people);
+  }
+
+  /** a person by a member's or guest's name, or a uuid (theirs, or one they went by) */
+  observePerson(nameOrUuid: string): Observables<PersonState> {
+    return this._group<PersonState>(
+      [
+        'activity',
+        'aliases',
+        'areas',
+        'awaySince',
+        'cameras',
+        'confidence',
+        'headingDeg',
+        'headingRoom',
+        'headingRoomP',
+        'heightLearnedM',
+        'heightM',
+        'home',
+        'journey',
+        'journeysLearned',
+        'key',
+        'kind',
+        'lastSeen',
+        'moving',
+        'name',
+        'position',
+        'recognizedBy',
+        'room',
+        'since',
+        'speedMps',
+        'typicalSpeedMps',
+        'uuid',
+      ],
+      () => this._person(nameOrUuid),
+    );
+  }
+
+  /** a room: who is in it, how many of each kind, sub-areas in use, sensors, doors, the latest in and out, devices */
+  observeRoom(name: string): Observables<RoomState> {
+    return this._group<RoomState>(
+      [
+        'areas',
+        'devices',
+        'doorsOpen',
+        'emptyInS',
+        'guests',
+        'lastEntry',
+        'lastExit',
+        'members',
+        'motion',
+        'occupied',
+        'people',
+        'seen',
+        'unknown',
+        'watched',
+      ],
+      () => this._entry('rooms', name),
+    );
+  }
+
+  /** a sub-area of a room, e.g. `observeSubarea('livingRoom', 'sofa')` */
+  observeSubarea(room: string, area: string): Observables<SubareaState> {
+    return this._group<SubareaState>(
+      ['motion', 'occupied', 'people', 'since'],
+      () => this._entry('subareas', `${room}:${area}`),
+    );
+  }
+
+  /** a door's state for the tracker from a sensor: true open, false closed, null unknown (not sent) */
   registerDoor(
     door: string,
     observable: ReadOnlyObservable<boolean | null>,
@@ -678,11 +538,7 @@ export class FloorplanTracker {
     return this._register({ kind: 'door', observable, target: door });
   }
 
-  /**
-   * A motion sensor in a room, for the tracker: `true` motion, `false` no motion, `null` unknown (not sent).
-   * `room` is the room's name in floorplan-tracker. Motion means someone is in there; no motion for
-   * `emptyAfterS` after it went off, that the room is empty. Returns an Observer to stop.
-   */
+  /** a motion sensor for the tracker: `room`, or a sub-area `<room>:<area>`; true motion, false none, null unknown */
   registerMotion(
     room: string,
     observable: ReadOnlyObservable<boolean | null>,
@@ -713,6 +569,8 @@ export class FloorplanTracker {
     const socket = this._socket;
     this._socket = null;
     socket?.close();
-    this._unknown();
+    this._view = null;
+    this._connected.set(false);
+    this._update();
   }
 }
