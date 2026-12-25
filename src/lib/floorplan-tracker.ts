@@ -19,46 +19,23 @@ export type FloorplanTrackerOptions = {
   url: string;
 };
 
-export type MotionOptions = {
-  /** no motion for this long after the sensor went off: the room counts as empty (s); default: the tracker's */
-  emptyAfterS?: number;
-};
-
 // What the tracker's /automation endpoint sends, as it sends it (times: epoch ms). See its README,
 // "Automation endpoint", for what each field means.
 
 export type PersonKind = 'guest' | 'member' | 'unknown';
 export type Activity =
-  | 'away'
-  | 'believed'
-  | 'between plans'
-  | 'coverage gap'
-  | 'hidden'
-  | 'out of view'
-  | 'resting'
-  | 'standing'
-  | 'unknown'
-  | 'walking';
+  'away' | 'out of sight' | 'standing' | 'unknown' | 'walking';
 export type Who = {
-  journey: number | null;
   key: string | null;
   kind: PersonKind;
   name: string | null;
   time: number;
   uuid: string | null;
 };
-export type Journey = {
-  from: string;
-  id: number;
-  likelyTo: string | null;
-  start: number;
-  through: string[];
-  to: string | null;
-};
 export type Position = { plan: string; x: number; y: number };
 export type Motion = { since: number; state: 'off' | 'on' };
 
-/** someone tracked right now (a journey), by the uuid they go by (`key`) */
+/** someone a camera sees right now, by the uuid they go by (`key`); `confidence`: that it is them */
 export type TrackedPerson = {
   activity: Activity;
   aliases: string[];
@@ -69,7 +46,6 @@ export type TrackedPerson = {
   headingRoom: string | null;
   headingRoomP: number | null;
   heightM: number | null;
-  journey: Journey;
   key: string;
   kind: PersonKind;
   lastSeen: number | null;
@@ -78,18 +54,21 @@ export type TrackedPerson = {
   position: Position | null;
   recognizedBy: string[];
   room: string | null;
+  since: number | null;
   speedMps: number | null;
   uuid: string | null;
 };
-export type PersonState = Omit<TrackedPerson, 'journey' | 'key' | 'kind'> & {
+/**
+ * where a member or guest is, seen or not; `confidence`: that they are in `room` (or away).
+ * `room` is null while away and while no room is at least 50 % likely; `others`: where else they may be
+ */
+export type PersonState = Omit<TrackedPerson, 'key'> & {
   awaySince: number | null;
   heightLearnedM: number | null;
   home: boolean | null;
-  journey: Journey | null;
-  journeysLearned: number | null;
   key: string | null;
-  kind: PersonKind;
-  since: number;
+  others: { confidence: number; room: string }[];
+  seen: boolean;
   typicalSpeedMps: number | null;
 };
 export type RoomPerson = {
@@ -99,33 +78,39 @@ export type RoomPerson = {
   kind: PersonKind;
   name: string | null;
   seen: boolean;
+  since: number | null;
   speedMps: number | null;
   uuid: string | null;
 };
 export type RoomState = {
   areas: string[];
+  /** how likely somebody is in there */
+  confidence: number;
   devices: { device: string; part: string; state: string }[];
   doorsOpen: string[];
-  emptyInS: number | null;
   guests: number;
   lastEntry: Who | null;
   lastExit: Who | null;
   members: number;
   motion: Motion | null;
-  occupied: boolean;
+  /** null: cannot be said (between 20 % and 50 %) */
+  occupied: boolean | null;
   people: RoomPerson[];
   seen: number;
+  /** since when `occupied` is what it is */
+  since: number | null;
   unknown: number;
-  watched: { clearForS: number | null; state: string } | null;
 };
 export type SubareaState = {
+  confidence: number;
   motion: Motion | null;
-  occupied: boolean;
+  occupied: boolean | null;
   people: RoomPerson[];
   since: number | null;
 };
 export type HomeState = {
-  anyone: boolean;
+  /** null: cannot be said */
+  anyone: boolean | null;
   guests: string[];
   lastArrival: Who | null;
   lastDeparture: Who | null;
@@ -176,14 +161,12 @@ const SECTIONS: Section[] = [
 
 type Registered = RegisteredSensor & { observer: Observer };
 type RegisteredSensor = {
-  emptyAfterS?: number;
   kind: 'door' | 'motion';
   observable: ReadOnlyObservable<boolean | null>;
   target: string;
 };
 
-// Field names of the tracker's protocol that are not camelCase: sent exactly as the tracker spells them
-const EMPTY_AFTER_S = 'empty_after_s';
+// A field name of the tracker's protocol that is not camelCase: sent exactly as the tracker spells it
 const REQ_ID = 'req_id';
 
 type Group = {
@@ -393,9 +376,6 @@ export class FloorplanTracker {
               room: sensor.target,
               state: value ? 'on' : 'off',
               type: 'hint',
-              ...(sensor.emptyAfterS !== undefined && {
-                [EMPTY_AFTER_S]: sensor.emptyAfterS,
-              }),
             },
       ),
     );
@@ -459,7 +439,7 @@ export class FloorplanTracker {
     );
   }
 
-  /** everyone tracked right now (one per journey), named or not; null while not connected */
+  /** everyone a camera sees right now, named or not; null while not connected */
   observePeople(): ReadOnlyObservable<TrackedPerson[] | null> {
     return new ReadOnlyObservable(this._people);
   }
@@ -480,16 +460,16 @@ export class FloorplanTracker {
         'heightLearnedM',
         'heightM',
         'home',
-        'journey',
-        'journeysLearned',
         'key',
         'kind',
         'lastSeen',
         'moving',
         'name',
+        'others',
         'position',
         'recognizedBy',
         'room',
+        'seen',
         'since',
         'speedMps',
         'typicalSpeedMps',
@@ -499,14 +479,14 @@ export class FloorplanTracker {
     );
   }
 
-  /** a room: who is in it, how many of each kind, sub-areas in use, sensors, doors, the latest in and out, devices */
+  /** a room: whether and by whom it is occupied, since when, sub-areas in use, sensors, doors, the latest in and out, devices */
   observeRoom(name: string): Observables<RoomState> {
     return this._group<RoomState>(
       [
         'areas',
+        'confidence',
         'devices',
         'doorsOpen',
-        'emptyInS',
         'guests',
         'lastEntry',
         'lastExit',
@@ -515,8 +495,8 @@ export class FloorplanTracker {
         'occupied',
         'people',
         'seen',
+        'since',
         'unknown',
-        'watched',
       ],
       () => this._entry('rooms', name),
     );
@@ -525,7 +505,7 @@ export class FloorplanTracker {
   /** a sub-area of a room, e.g. `observeSubarea('livingRoom', 'sofa')` */
   observeSubarea(room: string, area: string): Observables<SubareaState> {
     return this._group<SubareaState>(
-      ['motion', 'occupied', 'people', 'since'],
+      ['confidence', 'motion', 'occupied', 'people', 'since'],
       () => this._entry('subareas', `${room}:${area}`),
     );
   }
@@ -542,16 +522,8 @@ export class FloorplanTracker {
   registerMotion(
     room: string,
     observable: ReadOnlyObservable<boolean | null>,
-    options: MotionOptions = {},
   ): Observer {
-    return this._register({
-      kind: 'motion',
-      observable,
-      target: room,
-      ...(options.emptyAfterS !== undefined && {
-        emptyAfterS: options.emptyAfterS,
-      }),
-    });
+    return this._register({ kind: 'motion', observable, target: room });
   }
 
   start(): void {
