@@ -62,16 +62,16 @@ const trackedPerson = (name: string) => {
     heightLearnedM: getter(ValueType.NUMBER, personState.heightLearnedM, 'm'),
     heightM: getter(ValueType.NUMBER, personState.heightM, 'm'),
     home: getter(ValueType.BOOLEAN, personState.home),
-    journey: getter(ValueType.RAW, personState.journey),
-    journeysLearned: getter(ValueType.NUMBER, personState.journeysLearned),
     key: getter(ValueType.STRING, personState.key),
     kind: getter(ValueType.STRING, personState.kind),
     lastSeen: getter(ValueType.NUMBER, personState.lastSeen, 'date'),
     moving: getter(ValueType.BOOLEAN, personState.moving),
     name: getter(ValueType.STRING, personState.name),
+    others: getter(ValueType.RAW, personState.others),
     position: getter(ValueType.RAW, personState.position),
     recognizedBy: getter(ValueType.RAW, personState.recognizedBy),
     room: getter(ValueType.STRING, personState.room),
+    seen: getter(ValueType.BOOLEAN, personState.seen),
     since: getter(ValueType.NUMBER, personState.since, 'date'),
     speedMps: getter(ValueType.NUMBER, personState.speedMps, 'm/s'),
     typicalSpeedMps: getter(
@@ -88,9 +88,9 @@ export const trackedRoom = (name: string) => {
 
   return {
     areas: getter(ValueType.RAW, roomState.areas),
+    confidence: getter(ValueType.NUMBER, roomState.confidence),
     devices: getter(ValueType.RAW, roomState.devices),
     doorsOpen: getter(ValueType.RAW, roomState.doorsOpen),
-    emptyInS: getter(ValueType.NUMBER, roomState.emptyInS, 's'),
     guests: getter(ValueType.NUMBER, roomState.guests),
     lastEntry: getter(ValueType.RAW, roomState.lastEntry),
     lastExit: getter(ValueType.RAW, roomState.lastExit),
@@ -99,8 +99,8 @@ export const trackedRoom = (name: string) => {
     occupied: getter(ValueType.BOOLEAN, roomState.occupied),
     people: getter(ValueType.RAW, roomState.people),
     seen: getter(ValueType.NUMBER, roomState.seen),
+    since: getter(ValueType.NUMBER, roomState.since, 'date'),
     unknown: getter(ValueType.NUMBER, roomState.unknown),
-    watched: getter(ValueType.RAW, roomState.watched),
   } as const;
 };
 
