@@ -20,6 +20,8 @@ export const trackedCamera = (name: string) => {
     fps: getter(ValueType.NUMBER, cameraState.fps, 'fps'),
     lagS: getter(ValueType.NUMBER, cameraState.lagS, 's'),
     people: getter(ValueType.NUMBER, cameraState.people),
+    privacy: getter(ValueType.BOOLEAN, cameraState.privacy),
+    privacyUntil: getter(ValueType.NUMBER, cameraState.privacyUntil, 'date'),
   } as const;
 };
 

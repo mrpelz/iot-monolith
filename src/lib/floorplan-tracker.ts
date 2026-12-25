@@ -123,6 +123,10 @@ export type CameraState = {
   fps: number | null;
   lagS: number | null;
   people: number;
+  /** in privacy mode: not watching, and turned away if it can be */
+  privacy: boolean;
+  /** when privacy mode ends by itself; null: when switched off */
+  privacyUntil: number | null;
 };
 export type SensorState<T> = {
   lastPassedBy: Who | null;
@@ -161,7 +165,7 @@ const SECTIONS: Section[] = [
 
 type Registered = RegisteredSensor & { observer: Observer };
 type RegisteredSensor = {
-  kind: 'door' | 'motion';
+  kind: 'away' | 'door' | 'motion';
   observable: ReadOnlyObservable<boolean | null>;
   target: string;
 };
@@ -357,28 +361,24 @@ export class FloorplanTracker {
     };
   }
 
-  private _sendSensor(sensor: RegisteredSensor, value: boolean | null): void {
-    if (value === null || this._socket?.readyState !== WebSocket.OPEN) return; // unknown: the tracker keeps what it knows
+  /** to the tracker (false: not connected, nothing sent) */
+  private _send(message: Record<string, unknown>): boolean {
+    if (this._socket?.readyState !== WebSocket.OPEN) return false;
     this._reqId += 1;
-    this._socket.send(
-      JSON.stringify(
-        sensor.kind === 'door'
-          ? {
-              [REQ_ID]: this._reqId,
-              door: sensor.target,
-              kind: 'door',
-              state: value ? 'open' : 'closed',
-              type: 'hint',
-            }
-          : {
-              [REQ_ID]: this._reqId,
-              kind: 'motion',
-              room: sensor.target,
-              state: value ? 'on' : 'off',
-              type: 'hint',
-            },
-      ),
-    );
+    this._socket.send(JSON.stringify({ ...message, [REQ_ID]: this._reqId }));
+    return true;
+  }
+
+  private _sendSensor(sensor: RegisteredSensor, value: boolean | null): void {
+    if (value === null) return; // unknown: the tracker keeps what it knows
+    const { kind, target } = sensor;
+    const onOff = value ? 'on' : 'off';
+    const hint = {
+      away: { person: target, state: onOff },
+      door: { door: target, state: value ? 'open' : 'closed' },
+      motion: { room: target, state: onOff },
+    }[kind];
+    this._send({ ...hint, kind, type: 'hint' });
   }
 
   private _set(observable: Observable<unknown>, value: unknown): void {
@@ -401,10 +401,18 @@ export class FloorplanTracker {
     }
   }
 
-  /** a camera: connected, people it sees, how far it runs behind, its drift check */
+  /** a camera: connected, people it sees, how far it runs behind, its drift check, privacy mode */
   observeCamera(name: string): Observables<CameraState> {
     return this._group<CameraState>(
-      ['connected', 'drift', 'fps', 'lagS', 'people'],
+      [
+        'connected',
+        'drift',
+        'fps',
+        'lagS',
+        'people',
+        'privacy',
+        'privacyUntil',
+      ],
       () => this._entry('cameras', name),
     );
   }
@@ -510,6 +518,14 @@ export class FloorplanTracker {
     );
   }
 
+  /** something that knows a member or guest is not here (e.g. a phone's region): true away, false it says nothing, null unknown (not sent) */
+  registerAway(
+    person: string,
+    observable: ReadOnlyObservable<boolean | null>,
+  ): Observer {
+    return this._register({ kind: 'away', observable, target: person });
+  }
+
   /** a door's state for the tracker from a sensor: true open, false closed, null unknown (not sent) */
   registerDoor(
     door: string,
@@ -524,6 +540,19 @@ export class FloorplanTracker {
     observable: ReadOnlyObservable<boolean | null>,
   ): Observer {
     return this._register({ kind: 'motion', observable, target: room });
+  }
+
+  /**
+   * privacy mode for a camera, or for all of them (`camera` left out): the tracker stops watching, and cameras that can be
+   * moved look away. `forMs`: ends by itself after that time. Returns false if not connected (nothing sent)
+   */
+  setPrivacy(on: boolean, camera?: string, forMs?: number): boolean {
+    return this._send({
+      ...(camera !== undefined && { camera }),
+      ...(forMs !== undefined && { seconds: forMs / 1000 }),
+      on,
+      type: 'privacy',
+    });
   }
 
   start(): void {
