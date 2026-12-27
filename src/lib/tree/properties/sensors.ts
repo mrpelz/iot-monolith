@@ -159,10 +159,16 @@ export const timeSeries = <U extends string | undefined>(
 ) => {
   const $ = 'timeSeries' as const;
 
-  const timeSeries_ = new Timeseries(observable, {
-    ms: window,
-    type: TimeseriesLimitType.TIME,
-  });
+  // also record unchanged readings, otherwise trend, mean and median would only
+  // reflect changes and never settle once a sensor reports a constant value
+  const timeSeries_ = new Timeseries(
+    observable,
+    {
+      ms: window,
+      type: TimeseriesLimitType.TIME,
+    },
+    true,
+  );
 
   const rollingLinearRegression = predictionStep
     ? new RollingLinearRegression(
