@@ -43,6 +43,20 @@ export class Timeseries<T> {
     this._handleObservableChange(observable.value, observable);
   }
 
+  /**
+   * observation window in ms: the limit itself if limited by time,
+   * otherwise the time between the first and the last entry
+   */
+  get window(): number {
+    if (this._limit.type === TimeseriesLimitType.TIME) return this._limit.ms;
+
+    const dates = Array.from(this._history.value.keys());
+    const first = dates.at(0);
+    const last = dates.at(-1);
+
+    return first && last ? last.getTime() - first.getTime() : 0;
+  }
+
   private _handleCleanup(history: Map<Date, T>) {
     const timeThreshold =
       this._limit.type === TimeseriesLimitType.TIME
@@ -122,19 +136,25 @@ export class RollingMedian extends RollingProduct<number, number> {
 }
 
 export type LinearRegressionResult = {
+  /** change along the regression line over the window of the timeseries */
+  change: number;
   correlation: number;
   intercept: number;
   prediction: Map<Date, number>;
   rSquared: number;
+  /** change per ms */
   slope: number;
-  slopeAngle: number;
 };
 
 export class RollingLinearRegression extends RollingProduct<
   number,
   LinearRegressionResult | undefined
 > {
-  private static _fn(predict: number, step: number) {
+  private static _fn(
+    timeseries: Timeseries<number>,
+    predict: number,
+    step: number,
+  ) {
     return (input: Map<Date, number>): LinearRegressionResult | undefined => {
       const n = input.size;
 
@@ -199,17 +219,17 @@ export class RollingLinearRegression extends RollingProduct<
       }
 
       return {
+        change: slope * timeseries.window,
         correlation,
         intercept: interceptOrigin - slope * originX,
         prediction,
         rSquared,
         slope,
-        slopeAngle: Math.atan(slope) * (180 / Math.PI),
       };
     };
   }
 
   constructor(timeseries: Timeseries<number>, predict = 720, step = 5000) {
-    super(timeseries, RollingLinearRegression._fn(predict, step));
+    super(timeseries, RollingLinearRegression._fn(timeseries, predict, step));
   }
 }

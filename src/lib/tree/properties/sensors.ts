@@ -178,6 +178,13 @@ export const timeSeries = <U extends string | undefined>(
     $,
     linearRegression: rollingLinearRegression
       ? {
+          change: getter(
+            ValueType.NUMBER,
+            new ReadOnlyProxyObservable(rollingLinearRegression, (value) =>
+              value ? round(value.change, 4) : null,
+            ),
+            unit,
+          ),
           correlation: getter(
             ValueType.NUMBER,
             new ReadOnlyProxyObservable(
@@ -219,12 +226,6 @@ export const timeSeries = <U extends string | undefined>(
             new ReadOnlyProxyObservable(
               rollingLinearRegression,
               (value) => value?.slope ?? null,
-            ),
-          ),
-          slopeAngle: getter(
-            ValueType.NUMBER,
-            new ReadOnlyProxyObservable(rollingLinearRegression, (value) =>
-              value ? round(value.slopeAngle, 4) : null,
             ),
           ),
           state: rollingLinearRegression,
