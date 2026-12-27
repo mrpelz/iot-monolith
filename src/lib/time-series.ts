@@ -138,7 +138,14 @@ export class RollingLinearRegression extends RollingProduct<
     return (input: Map<Date, number>): LinearRegressionResult | undefined => {
       const n = input.size;
 
-      if (n < 2) return undefined;
+      const [first] = input;
+
+      if (!first || n < 2) return undefined;
+
+      // epoch timestamps are too large to be squared and subtracted without
+      // losing most significant digits, so calculate relative to the first entry
+      const originX = first[0].getTime();
+      const originY = first[1];
 
       let sumX = 0;
       let sumY = 0;
@@ -146,8 +153,9 @@ export class RollingLinearRegression extends RollingProduct<
       let sumX2 = 0;
       let sumY2 = 0;
 
-      for (const [date, y] of input) {
-        const x = date.getTime();
+      for (const [date, value] of input) {
+        const x = date.getTime() - originX;
+        const y = value - originY;
 
         sumX += x;
         sumY += y;
@@ -164,7 +172,7 @@ export class RollingLinearRegression extends RollingProduct<
       if (!denominator) return undefined;
 
       const slope = numerator / denominator;
-      const intercept = meanY - slope * meanX;
+      const interceptOrigin = originY + meanY - slope * meanX;
 
       const correlationNumerator = numerator;
       const correlationDenominator = Math.sqrt(
@@ -187,12 +195,12 @@ export class RollingLinearRegression extends RollingProduct<
         const date = new Date();
         date.setTime(x);
 
-        prediction.set(date, slope * x + intercept);
+        prediction.set(date, slope * (x - originX) + interceptOrigin);
       }
 
       return {
         correlation,
-        intercept,
+        intercept: interceptOrigin - slope * originX,
         prediction,
         rSquared,
         slope,
