@@ -15,13 +15,14 @@ import {
   isDay as isDayUtil,
   isNauticalTwilight as isNauticalTwilightUtil,
   isNight as isNightUtil,
-  sunElevation as sunElevationUtil,
+  sunPosition,
 } from '../util.js';
 
 const getValues = () => {
-  const elevation = sunElevationUtil();
+  const { altitude: elevation, azimuth } = sunPosition();
 
   return {
+    azimuth,
     elevation,
     isAstronomicalTwilight: isAstronomicalTwilightUtil(elevation),
     isCivilTwilight: isCivilTwilightUtil(elevation),
@@ -34,38 +35,44 @@ const getValues = () => {
 export const sunElevation = (schedule: Schedule) => {
   const $ = 'sunElevation' as const;
 
-  const elevation = new Observable(getValues().elevation);
+  const initialValues = getValues();
+
+  const azimuth = new Observable(initialValues.azimuth);
+  const readOnlyAzimuth = new ReadOnlyObservable(azimuth);
+
+  const elevation = new Observable(initialValues.elevation);
   const readOnlyElevation = new ReadOnlyObservable(elevation);
 
   const isAstronomicalTwilight = new Observable(
-    getValues().isAstronomicalTwilight,
+    initialValues.isAstronomicalTwilight,
   );
   const readOnlyIsAstronomicalTwilight = new ReadOnlyObservable(
     isAstronomicalTwilight,
   );
 
-  const isCivilTwilight = new Observable(getValues().isCivilTwilight);
+  const isCivilTwilight = new Observable(initialValues.isCivilTwilight);
   const readOnlyIsCivilTwilight = new ReadOnlyObservable(isCivilTwilight);
 
-  const isDay = new Observable(getValues().isDay);
+  const isDay = new Observable(initialValues.isDay);
   const readOnlyIsDay = new ReadOnlyObservable(isDay);
 
-  const isNauticalTwilight = new Observable(getValues().isNauticalTwilight);
+  const isNauticalTwilight = new Observable(initialValues.isNauticalTwilight);
   const readOnlyIsNauticalTwilight = new ReadOnlyObservable(isNauticalTwilight);
 
-  const isNight = new Observable(getValues().isNight);
+  const isNight = new Observable(initialValues.isNight);
   const readOnlyIsNight = new ReadOnlyObservable(isNight);
 
   schedule.addTask(() => {
-    const state = getValues();
+    const values = getValues();
 
-    elevation.set(state.elevation);
+    azimuth.set(values.azimuth);
+    elevation.set(values.elevation);
 
-    isAstronomicalTwilight.set(state.isAstronomicalTwilight);
-    isCivilTwilight.set(state.isCivilTwilight);
-    isDay.set(state.isDay);
-    isNauticalTwilight.set(state.isNauticalTwilight);
-    isNight.set(state.isNight);
+    isAstronomicalTwilight.set(values.isAstronomicalTwilight);
+    isCivilTwilight.set(values.isCivilTwilight);
+    isDay.set(values.isDay);
+    isNauticalTwilight.set(values.isNauticalTwilight);
+    isNight.set(values.isNight);
   });
 
   const $init: InitFunction = (self, introspection) => {
@@ -73,9 +80,20 @@ export const sunElevation = (schedule: Schedule) => {
     if (!mainReference) return;
 
     persistence.observe(mainReference.pathString, elevation);
+    persistence.observe(`${mainReference.pathString}.azimuth`, azimuth);
 
     const labels = Metrics.hierarchyLabels(introspection, self);
     if (!labels) return;
+
+    metrics.addMetric(
+      $,
+      readOnlyAzimuth,
+      {
+        unit: 'degrees',
+        ...labels,
+      },
+      'sun azimuth angle in degrees',
+    );
 
     metrics.addMetric(
       $,
@@ -107,6 +125,7 @@ export const sunElevation = (schedule: Schedule) => {
       $,
       $exclude: false as const,
       $init,
+      azimuth: getter(ValueType.NUMBER, readOnlyAzimuth, 'degrees'),
       isAstronomicalTwilight: getter(
         ValueType.BOOLEAN,
         readOnlyIsAstronomicalTwilight,
@@ -116,7 +135,7 @@ export const sunElevation = (schedule: Schedule) => {
       isNauticalTwilight: getter(ValueType.BOOLEAN, readOnlyIsNauticalTwilight),
       isNight: getter(ValueType.BOOLEAN, readOnlyIsNight),
       level: Level.PROPERTY as const,
-      main: getter(ValueType.NUMBER, readOnlyElevation),
+      main: getter(ValueType.NUMBER, readOnlyElevation, 'degrees'),
     },
   };
 };

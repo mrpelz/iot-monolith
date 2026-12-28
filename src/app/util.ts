@@ -56,10 +56,8 @@ const DEGREES_PER_RADIAN = 180 / Math.PI;
 export const radiansToDegrees = (input: number): number =>
   input * DEGREES_PER_RADIAN;
 
-export const sunElevation = (): number => {
-  const { altitude } = sunCalc.getPosition(new Date(), LATITUDE, LONGITUDE);
-  return altitude;
-};
+export const sunPosition = () =>
+  sunCalc.getPosition(new Date(), LATITUDE, LONGITUDE);
 
 export const sunlightLeds = (): { red: number; white: number } => {
   const now = new Date();
@@ -90,7 +88,7 @@ export const sunlightLeds = (): { red: number; white: number } => {
 export const isTwilightPhase = (
   min = Number.NEGATIVE_INFINITY,
   max = Number.POSITIVE_INFINITY,
-  elevation = sunElevation(),
+  elevation = sunPosition().altitude,
 ): boolean => elevation > min && elevation <= max;
 
 export const isDay = (elevation?: number): boolean =>

@@ -44,7 +44,7 @@ import {
   isNauticalTwilight,
   isNight,
   manualInputLogic,
-  sunElevation,
+  sunPosition,
 } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
 import { trackedRoom } from '../floorplan-tracker.js';
@@ -179,9 +179,9 @@ export const scenes = {
   autoLight: triggerElement(context, 'light', () => {
     let failover = false;
 
-    const elevation = sunElevation();
+    const { altitude } = sunPosition();
 
-    if (isNight(elevation)) {
+    if (isNight(altitude)) {
       if (devices.nightLight.device.online.main.state.value) {
         scenes.nightLighting.main.setState.set(true);
 
@@ -191,7 +191,7 @@ export const scenes = {
       failover = true;
     }
 
-    if (isAstronomicalTwilight(elevation) || failover) {
+    if (isAstronomicalTwilight(altitude) || failover) {
       if (
         devices.leds.device.online.main.state.value ||
         devices.nightLight.device.online.main.state.value
@@ -204,7 +204,7 @@ export const scenes = {
       failover = true;
     }
 
-    if (isNauticalTwilight(elevation) || failover) {
+    if (isNauticalTwilight(altitude) || failover) {
       if (
         devices.leds.device.online.main.state.value ||
         devices.mirrorLight.device.online.main.state.value
@@ -218,7 +218,7 @@ export const scenes = {
     }
 
     if (
-      (isCivilTwilight(elevation) || failover) &&
+      (isCivilTwilight(altitude) || failover) &&
       (devices.leds.device.online.main.state.value ||
         devices.mirrorLight.device.online.main.state.value ||
         devices.nightLight.device.online.main.state.value)
@@ -582,13 +582,13 @@ const $init: InitFunction = (room, introspection) => {
   autoLight.state.observe(() => {
     let failover = false;
 
-    const elevation = sunElevation();
+    const { altitude } = sunPosition();
 
-    if (isNight(elevation)) {
+    if (isNight(altitude)) {
       if (devices.nightLight.device.online.main.state.value) {
         setMain(nightLighting, true, () =>
           l(
-            `${p(nightLighting)} was turned on because sun elevation is ${elevation}`,
+            `${p(nightLighting)} was turned on because sun elevation is ${altitude}`,
           ),
         );
 
@@ -598,14 +598,14 @@ const $init: InitFunction = (room, introspection) => {
       failover = true;
     }
 
-    if (isAstronomicalTwilight(elevation) || failover) {
+    if (isAstronomicalTwilight(altitude) || failover) {
       if (
         devices.leds.device.online.main.state.value ||
         devices.nightLight.device.online.main.state.value
       ) {
         setMain(astronomicalTwilightLighting, true, () =>
           l(
-            `${p(astronomicalTwilightLighting)} was turned on because sun elevation is ${elevation}`,
+            `${p(astronomicalTwilightLighting)} was turned on because sun elevation is ${altitude}`,
           ),
         );
 
@@ -615,14 +615,14 @@ const $init: InitFunction = (room, introspection) => {
       failover = true;
     }
 
-    if (isNauticalTwilight(elevation) || failover) {
+    if (isNauticalTwilight(altitude) || failover) {
       if (
         devices.leds.device.online.main.state.value ||
         devices.mirrorLight.device.online.main.state.value
       ) {
         setMain(nauticalTwilightLighting, true, () =>
           l(
-            `${p(nauticalTwilightLighting)} was turned on because sun elevation is ${elevation}`,
+            `${p(nauticalTwilightLighting)} was turned on because sun elevation is ${altitude}`,
           ),
         );
 
@@ -633,14 +633,14 @@ const $init: InitFunction = (room, introspection) => {
     }
 
     if (
-      (isCivilTwilight(elevation) || failover) &&
+      (isCivilTwilight(altitude) || failover) &&
       (devices.leds.device.online.main.state.value ||
         devices.mirrorLight.device.online.main.state.value ||
         devices.nightLight.device.online.main.state.value)
     ) {
       setMain(civilTwilightLighting, true, () =>
         l(
-          `${p(civilTwilightLighting)} was turned on because sun elevation is ${elevation}`,
+          `${p(civilTwilightLighting)} was turned on because sun elevation is ${altitude}`,
         ),
       );
 
@@ -654,7 +654,7 @@ const $init: InitFunction = (room, introspection) => {
     ) {
       setMain(dayLighting, true, () =>
         l(
-          `${p(dayLighting)} was turned on because sun elevation is ${elevation}`,
+          `${p(dayLighting)} was turned on because sun elevation is ${altitude}`,
         ),
       );
 
