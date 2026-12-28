@@ -31,19 +31,28 @@ export enum InteractionType {
   COLLECT,
 }
 
-export type Interaction<T extends ValueType = ValueType> =
-  | {
-      state:
-        AnyReadOnlyObservable<TValueType[T]> | ReadOnlyNullState<TValueType[T]>;
-      type: InteractionType.EMIT;
-      valueType: T;
-    }
-  | {
-      isNullable: boolean;
-      state: AnyWritableObservable<TValueType[T]> | NullState<TValueType[T]>;
-      type: InteractionType.COLLECT;
-      valueType: T;
-    };
+export type InteractionEmit<T extends ValueType = ValueType> = {
+  state:
+    AnyReadOnlyObservable<TValueType[T]> | ReadOnlyNullState<TValueType[T]>;
+  type: InteractionType.EMIT;
+  valueType: T;
+};
+
+export type InteractionCollect<T extends ValueType = ValueType> = {
+  isNullable: false;
+  state: AnyWritableObservable<TValueType[T]> | NullState<TValueType[T]>;
+  type: InteractionType.COLLECT;
+  valueType: T;
+};
+
+export type InteractionCollectNullable<T extends ValueType = ValueType> = {
+  isNullable: true;
+  state:
+    | AnyWritableObservable<TValueType[T] | null>
+    | NullState<TValueType[T] | null>;
+  type: InteractionType.COLLECT;
+  valueType: T;
+};
 
 export type Values = Record<string, AnyObservable<any> | NullState<any>>;
 
@@ -59,11 +68,7 @@ export type InteractionReference<
   $: typeof INTERACTION_UUID_NAMESPACE;
   reference: R;
   type: T;
-} & T extends InteractionType.COLLECT
-  ? {
-      isNullable: boolean;
-    }
-  : Record<never, never>;
+};
 
 export type InteractionUpdate = [string, unknown];
 
@@ -104,14 +109,11 @@ export type ElementSerialization<T, D extends number = 50> = [D] extends [never]
 const makeInteractionReference = <R extends string, T extends InteractionType>(
   reference: R,
   type: T,
-  isNullable = false,
-): InteractionReference<R, T> =>
-  ({
-    $: INTERACTION_UUID_NAMESPACE,
-    reference,
-    type,
-    ...(type === InteractionType.COLLECT && { isNullable }),
-  }) as InteractionReference<R, T>;
+): InteractionReference<R, T> => ({
+  $: INTERACTION_UUID_NAMESPACE,
+  reference,
+  type,
+});
 
 export const isInteractionReference = <T extends InteractionType>(
   input: any,
@@ -157,7 +159,10 @@ export const valueTypeDescription = {
 const invalidValueTypes = ['object', 'function'];
 
 export class Serialization<T extends object> {
-  private readonly _interactions = new Map<string, Interaction>();
+  private readonly _interactions = new Map<
+    string,
+    InteractionEmit | InteractionCollect | InteractionCollectNullable
+  >();
 
   private readonly _serializations = new WeakMap<
     object,
@@ -179,11 +184,11 @@ export class Serialization<T extends object> {
     Object.freeze(this.tree);
   }
 
-  private _registerCollector<V extends ValueType>(
+  private _registerCollector<V extends ValueType, N extends boolean>(
     id: string,
     state: AnyWritableObservable<any> | NullState<any>,
     valueType: V,
-    isNullable: boolean,
+    isNullable: N,
   ) {
     state.observe((value, _observer, _changed, origin) =>
       this._updates.trigger([id, value], origin),
@@ -196,10 +201,10 @@ export class Serialization<T extends object> {
         state,
         type: InteractionType.COLLECT,
         valueType,
-      }),
+      } as InteractionCollectNullable | InteractionCollect),
     );
 
-    return makeInteractionReference(id, InteractionType.COLLECT, isNullable);
+    return makeInteractionReference(id, InteractionType.COLLECT);
   }
 
   private _registerEmitter<V extends ValueType>(
@@ -314,7 +319,9 @@ export class Serialization<T extends object> {
     return undefined;
   }
 
-  get interactions(): IterableIterator<[string, Interaction]> {
+  get interactions(): IterableIterator<
+    [string, InteractionEmit | InteractionCollect | InteractionCollectNullable]
+  > {
     return this._interactions.entries();
   }
 
@@ -345,7 +352,13 @@ export class Serialization<T extends object> {
     state.set(value);
   }
 
-  interaction(reference: string): Interaction | undefined {
+  interaction(
+    reference: string,
+  ):
+    | InteractionEmit
+    | InteractionCollect
+    | InteractionCollectNullable
+    | undefined {
     return this._interactions.get(reference);
   }
 }
