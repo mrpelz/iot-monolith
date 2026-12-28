@@ -39,6 +39,7 @@ export type Interaction<T extends ValueType = ValueType> =
       valueType: T;
     }
   | {
+      isNullable: boolean;
       state: AnyWritableObservable<TValueType[T]> | NullState<TValueType[T]>;
       type: InteractionType.COLLECT;
       valueType: T;
@@ -99,10 +100,12 @@ export type ElementSerialization<T, D extends number = 50> = [D] extends [never]
 const makeInteractionReference = <R extends string, T extends InteractionType>(
   reference: R,
   type: T,
+  isNullable = false,
 ): InteractionReference<R, T> => ({
   $: INTERACTION_UUID_NAMESPACE,
   reference,
   type,
+  ...(type === InteractionType.COLLECT && { isNullable }),
 });
 
 export const isInteractionReference = <T extends InteractionType>(
@@ -175,6 +178,7 @@ export class Serialization<T extends object> {
     id: string,
     state: AnyWritableObservable<any> | NullState<any>,
     valueType: V,
+    isNullable: boolean,
   ) {
     state.observe((value, _observer, _changed, origin) =>
       this._updates.trigger([id, value], origin),
@@ -183,13 +187,14 @@ export class Serialization<T extends object> {
     this._interactions.set(
       id,
       Object.freeze({
+        isNullable,
         state,
         type: InteractionType.COLLECT,
         valueType,
       }),
     );
 
-    return makeInteractionReference(id, InteractionType.COLLECT);
+    return makeInteractionReference(id, InteractionType.COLLECT, isNullable);
   }
 
   private _registerEmitter<V extends ValueType>(
@@ -241,6 +246,7 @@ export class Serialization<T extends object> {
     } else if (isSetter(object)) {
       const { state, setState, ...rest } = object;
       const { valueType } = rest;
+      const isNullable = '$isNullable' in object && object.$isNullable;
       props = rest;
 
       result.state = this._registerEmitter(
@@ -253,16 +259,19 @@ export class Serialization<T extends object> {
         uuidv5('setState', id),
         setState,
         valueType,
+        isNullable,
       );
     } else if (isTrigger(object)) {
       const { setState, ...rest } = object;
       const { valueType } = rest;
+      const isNullable = '$isNullable' in object && object.$isNullable;
       props = rest;
 
       result.setState = this._registerCollector(
         uuidv5('setState', id),
         setState,
         valueType,
+        isNullable,
       );
     } else {
       props = object;
@@ -316,6 +325,12 @@ export class Serialization<T extends object> {
 
     if (type !== InteractionType.COLLECT) {
       throw new Error('interaction not writable');
+    }
+
+    if (value === null && interaction.isNullable) {
+      state.set(null);
+
+      return;
     }
 
     if (!isValueType(value, valueType)) {

@@ -115,6 +115,18 @@ export const httpHooks = (
         return;
       }
 
+      if (
+        result === null &&
+        type === InteractionType.COLLECT &&
+        interaction.isNullable
+      ) {
+        (state as AnyWritableObservable<unknown> | NullState<unknown>).set(
+          null,
+        );
+
+        return;
+      }
+
       if (!isValueType(result, valueType)) {
         log.info(() => `write to interaction "${id}": wrong value type`);
 

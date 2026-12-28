@@ -34,6 +34,7 @@ export const setterNullable = <
   name: N = undefined as N,
 ) => ({
   $,
+  $isNullable: true as const,
   level: Level.ELEMENT as const,
   name,
   setState,
