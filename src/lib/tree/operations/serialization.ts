@@ -59,7 +59,11 @@ export type InteractionReference<
   $: typeof INTERACTION_UUID_NAMESPACE;
   reference: R;
   type: T;
-};
+} & T extends InteractionType.COLLECT
+  ? {
+      isNullable: boolean;
+    }
+  : Record<never, never>;
 
 export type InteractionUpdate = [string, unknown];
 
@@ -101,12 +105,13 @@ const makeInteractionReference = <R extends string, T extends InteractionType>(
   reference: R,
   type: T,
   isNullable = false,
-): InteractionReference<R, T> => ({
-  $: INTERACTION_UUID_NAMESPACE,
-  reference,
-  type,
-  ...(type === InteractionType.COLLECT && { isNullable }),
-});
+): InteractionReference<R, T> =>
+  ({
+    $: INTERACTION_UUID_NAMESPACE,
+    reference,
+    type,
+    ...(type === InteractionType.COLLECT && { isNullable }),
+  }) as InteractionReference<R, T>;
 
 export const isInteractionReference = <T extends InteractionType>(
   input: any,
