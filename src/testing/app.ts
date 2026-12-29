@@ -19,6 +19,8 @@ const getFreePort = async () => {
 };
 
 export type App = {
+  /** resolves with the exit code as soon as the process has ended */
+  exit: Promise<number | null>;
   /** everything written to stdout so far */
   getOutput: () => string;
   /** resolves with the exit code */
@@ -33,8 +35,11 @@ export type App = {
  * The environment is spelled out on purpose and nothing is inherited: with
  * `CONNECT` from an `.env.local`, tests would switch real devices.
  */
-export const startApp = async (persistencePath: string): Promise<App> => {
-  const port = await getFreePort();
+export const startApp = async (
+  persistencePath: string,
+  usePort?: number,
+): Promise<App> => {
+  const port = usePort ?? (await getFreePort());
 
   const app = spawn(process.execPath, ['--use_strict', MAIN], {
     env: { PERSISTENCE_PATH: persistencePath, PORT: String(port) },
@@ -56,6 +61,7 @@ export const startApp = async (persistencePath: string): Promise<App> => {
   });
 
   return {
+    exit,
     getOutput: () => output,
     stop: () => {
       app.kill('SIGTERM');

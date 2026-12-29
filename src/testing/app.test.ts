@@ -173,6 +173,18 @@ describe('general', () => {
   });
 });
 
+test('ends with an error after a crash', async () => {
+  const { port } = new URL(app.url);
+
+  // the port is in use already, which ends the process after a few seconds
+  const { exit } = await startApp(
+    path.join(directory, 'crash.json'),
+    Number(port),
+  );
+
+  expect(await exit).toBe(1);
+}, 30_000);
+
 describe('persistence', () => {
   test('values survive a restart', async () => {
     const { setState, state } = setterBoolean;
