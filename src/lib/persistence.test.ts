@@ -65,6 +65,24 @@ describe('Persistence', () => {
     expect(after.on.value).toBe(true);
   });
 
+  test('knows when it persisted last', async () => {
+    const { persistence } = setup();
+    persistence.persist();
+    expect(persistence.lastPersisted.value).toBeNull();
+
+    await persistence.restore();
+    const before = Date.now();
+    persistence.persist();
+    const { value: persisted } = persistence.lastPersisted;
+    expect(persisted).toBeGreaterThanOrEqual(before);
+
+    // cannot be replaced by a file
+    await rm(file);
+    await mkdir(file);
+    persistence.persist();
+    expect(persistence.lastPersisted.value).toBe(persisted);
+  });
+
   test('does not overwrite the file before it was restored', async () => {
     const before = setup();
     await before.persistence.restore();

@@ -4,7 +4,12 @@ import nodePath from 'node:path';
 
 const { dirname } = nodePath;
 
-import { AnyWritableObservable, Observer } from '@mrpelz/observable';
+import {
+  AnyWritableObservable,
+  Observable,
+  Observer,
+  ReadOnlyObservable,
+} from '@mrpelz/observable';
 import { z } from 'zod';
 
 import { Logger } from './logging.js';
@@ -22,11 +27,15 @@ export class Persistence {
   /** the file must not be overwritten before */
   private _isRestored = false;
 
+  private readonly _lastPersisted = new Observable<number | null>(null);
   private readonly _log: Logger;
   private readonly _observables = new Map<string, Persisted>();
 
   private _pastPersistValues = {} as Record<string, unknown>;
   private readonly _path: string;
+
+  /** when the file was written, ms since epoch */
+  readonly lastPersisted = new ReadOnlyObservable(this._lastPersisted);
 
   constructor(path: string, schedule: Schedule, logger: Logger) {
     this._path = path;
@@ -119,6 +128,7 @@ export class Persistence {
       writeFileSync(temporaryPath, persistPayload, { flush: true });
       renameSync(temporaryPath, this._path);
 
+      this._lastPersisted.set(Date.now());
       this._log.info(() => 'persisted values');
     } catch (_error) {
       const error = new Error('cannot persist on file system', {

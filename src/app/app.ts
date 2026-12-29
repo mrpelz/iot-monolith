@@ -129,6 +129,13 @@ export const app = async (): Promise<void> => {
     'running version, always 1',
   );
 
+  metrics.addMetric(
+    'persistence_lastPersisted',
+    persistence.lastPersisted,
+    undefined,
+    'when were values last persisted?',
+  );
+
   for (const level of countedLevels) {
     metrics.addMetric(
       'log_messages',
