@@ -50,10 +50,10 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
-    "@mrpelz/misc-utils": "7.36.1",
-    "@mrpelz/modifiable-date": "7.36.1",
-    "@mrpelz/observable": "7.36.1",
-    "@mrpelz/struct": "7.36.1",
+    "@mrpelz/misc-utils": "7.36.2",
+    "@mrpelz/modifiable-date": "7.36.2",
+    "@mrpelz/observable": "7.36.2",
+    "@mrpelz/struct": "7.36.2",
     "express": "5.3.0",
     "express-zod-safe": "3.2.1",
     "fetch-cookie": "3.2.0",
