@@ -5,6 +5,7 @@ import { describe, expect, jest, test } from '@jest/globals';
 import {
   journald,
   Level,
+  LogCounter,
   LogMemory,
   makeCustomStringLogger,
   makeLogger,
@@ -220,4 +221,20 @@ test('terminal', () => {
   expect(first).toMatch(/^\[[\d.:]+\] WARNING: test: message\n$/);
   expect(second).toContain('ERROR: test: failed\n');
   expect(second).toContain('Error: failed\n');
+});
+
+describe('LogCounter', () => {
+  test('counts messages by level', () => {
+    const counter = new LogCounter();
+    const logger = makeLogger([{ level: 'notice', stream: counter }]);
+
+    logger.error('1');
+    logger.child({ head: 'test' }).error(new Error('2'));
+    logger.logicReasoning('3');
+    logger.info('below the level of the output');
+
+    expect(counter.getCount('error').value).toBe(2);
+    expect(counter.getCount('info').value).toBe(0);
+    expect(counter.getCount('logicReasoning').value).toBe(1);
+  });
 });

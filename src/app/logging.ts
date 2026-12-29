@@ -1,6 +1,7 @@
 import {
   journald,
   Level,
+  LogCounter,
   LogMemory,
   makeLogger,
   syslogLevels,
@@ -31,6 +32,20 @@ const primaryStream = (() => {
   return stdout;
 })();
 
+/**
+ * Info and debug are left out: messages can be functions, which are only
+ * evaluated if an output wants them.
+ */
+export const countedLevels: Level[] = [
+  'emergency',
+  'alert',
+  'critical',
+  'error',
+  'warning',
+  'notice',
+  'logicReasoning',
+];
+export const counter = new LogCounter();
 export const memory = new LogMemory(MAX_ENTRIES);
 export const logicReasoningMemory = new LogMemory(MAX_ENTRIES);
 
@@ -41,5 +56,6 @@ export const logger = makeLogger([
     stream: primaryStream,
   },
   { level: 'notice', stream: memory },
+  { level: 'notice', stream: counter },
   { level: 'logicReasoning', stream: logicReasoningMemory },
 ]);

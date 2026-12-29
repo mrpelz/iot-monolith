@@ -26,7 +26,8 @@ export const app = async (): Promise<void> => {
   collectDefaultMetrics();
 
   const { version } = await import('./environment.js');
-  const { logger, logicReasoningMemory, memory } = await import('./logging.js');
+  const { countedLevels, counter, logger, logicReasoningMemory, memory } =
+    await import('./logging.js');
   const { persistence } = await import('./persistence.js');
 
   const { system: _system } = await import('./tree/system.js');
@@ -127,6 +128,15 @@ export const app = async (): Promise<void> => {
     { version },
     'running version, always 1',
   );
+
+  for (const level of countedLevels) {
+    metrics.addMetric(
+      'log_messages',
+      counter.getCount(level),
+      { level },
+      'number of log messages since start',
+    );
+  }
 
   startHttpServer(
     logger,

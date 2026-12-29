@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { Observable } from '@mrpelz/observable';
 import { DestinationStream, multistream, pino } from 'pino';
 import pretty from 'pino-pretty';
 
@@ -144,6 +145,26 @@ export class LogMemory implements DestinationStream {
     ]);
 
     if (this._entries.length > this._maxEntries) this._entries.shift();
+  }
+}
+
+/** Output which only counts messages, by their level. */
+export class LogCounter implements DestinationStream {
+  private readonly _counts = new Map<Level, Observable<number>>();
+
+  /** number of messages of a level since the start */
+  getCount(level: Level): Observable<number> {
+    const count = this._counts.get(level) ?? new Observable(0);
+    this._counts.set(level, count);
+
+    return count;
+  }
+
+  write(line: string): void {
+    const { level } = JSON.parse(line) as Line;
+
+    const count = this.getCount(level);
+    count.set(count.value + 1);
   }
 }
 

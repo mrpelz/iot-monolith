@@ -253,6 +253,16 @@ describe('/metrics', () => {
     );
   });
 
+  test('counts log messages', async () => {
+    const lines = await getMetrics();
+
+    // written at the start
+    expect(lines).toContain('iot_log_messages{level="logicReasoning"} 1');
+    expect(
+      lines.filter((line) => line.startsWith('iot_log_messages{')),
+    ).toHaveLength(7);
+  });
+
   test('contains elevation and azimuth of the sun', async () => {
     const lines = await getMetrics();
 
