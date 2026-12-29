@@ -11,13 +11,13 @@ import {
   NotFoundError,
 } from './http/error.js';
 import { allowMethods } from './http/server.js';
-import { Json } from './http/validation.js';
 import { isValueType } from './tree/main.js';
 import {
   InteractionType,
   Serialization,
   valueTypeDescription,
 } from './tree/operations/serialization.js';
+import { Json } from './validation.js';
 
 const PATH_HOOKS = '/hooks';
 

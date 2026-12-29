@@ -6,9 +6,9 @@ import { z } from 'zod';
 
 import { UpgradeRequiredError } from '../http/error.js';
 import { allowMethods } from '../http/server.js';
-import { Json } from '../http/validation.js';
 import { Logger } from '../logging.js';
 import { Serialization } from '../tree/operations/serialization.js';
+import { Json } from '../validation.js';
 
 export const WEB_API_UUID = 'c4218bec-e940-4d68-8807-5c43b2aee27b';
 
