@@ -245,6 +245,14 @@ describe('/metrics', () => {
     }
   });
 
+  test('contains the version', async () => {
+    const response = await request('/version');
+
+    expect(await getMetrics()).toContain(
+      `iot_version_info{version="${await response.text()}"} 1`,
+    );
+  });
+
   test('contains elevation and azimuth of the sun', async () => {
     const lines = await getMetrics();
 

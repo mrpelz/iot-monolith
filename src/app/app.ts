@@ -1,4 +1,5 @@
 // import { ensureKeys } from '@mrpelz/misc-utils/oop';
+import { Observable } from '@mrpelz/observable';
 import { collectDefaultMetrics } from 'prom-client';
 
 import { WebApi } from '../lib/api/main.js';
@@ -118,6 +119,13 @@ export const app = async (): Promise<void> => {
     webApi.streamCount,
     undefined,
     'number of connected clients to webApi stream WebSocket',
+  );
+
+  metrics.addMetric(
+    'version_info',
+    new Observable(1),
+    { version },
+    'running version, always 1',
   );
 
   startHttpServer(
