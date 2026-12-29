@@ -1,6 +1,6 @@
 /* eslint-disable sort-keys */
-import { isPlainObject } from '@mrpelz/misc-utils/oop';
 import { DoubleLE, MappedStruct, TStruct, UIntLE } from '@mrpelz/struct';
+import { z } from 'zod';
 
 import { Service } from '../device/main.js';
 import {
@@ -102,27 +102,15 @@ export const setB = (): OutputDimmableRGBRequest => ({
   ],
 });
 
-export type RGB = {
-  b: number;
-  g: number;
-  r: number;
-};
+export const RGB = z.object({
+  b: z.number(),
+  g: z.number(),
+  r: z.number(),
+});
+export type RGB = z.infer<typeof RGB>;
 
-export const isRGB = (value: unknown): value is RGB => {
-  if (
-    !isPlainObject(value) ||
-    !('r' in value) ||
-    !('g' in value) ||
-    !('b' in value) ||
-    typeof value.r !== 'number' ||
-    typeof value.g !== 'number' ||
-    typeof value.b !== 'number'
-  ) {
-    return false;
-  }
-
-  return true;
-};
+export const isRGB = (value: unknown): value is RGB =>
+  RGB.safeParse(value).success;
 
 export const setRGB = (
   { b, g, r }: RGB,

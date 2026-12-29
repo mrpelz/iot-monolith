@@ -5,6 +5,7 @@ import {
   ReadOnlyObservable,
   ReadOnlyProxyObservable,
 } from '@mrpelz/observable';
+import { z } from 'zod';
 
 import { Ev1527Device } from '../../device/ev1527.js';
 import { Ev1527WindowSensor } from '../../events/ev1527-window-sensor.js';
@@ -59,7 +60,11 @@ export const ev1527WindowSensor = (
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    persistence.observe(mainReference.pathString, persistedOpen);
+    persistence.observe(
+      mainReference.pathString,
+      persistedOpen,
+      z.boolean().nullable(),
+    );
   };
 
   const persistedTamperSwitch = new Observable<boolean | null>(null);
@@ -77,7 +82,11 @@ export const ev1527WindowSensor = (
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    persistence.observe(mainReference.pathString, persistedTamperSwitch);
+    persistence.observe(
+      mainReference.pathString,
+      persistedTamperSwitch,
+      z.boolean().nullable(),
+    );
   };
 
   receivedOpen.observe((value, _observer, _changed, origin) => {

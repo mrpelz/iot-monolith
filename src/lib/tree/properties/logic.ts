@@ -8,6 +8,7 @@ import {
 } from '@mrpelz/observable';
 import { BooleanState, NullState } from '@mrpelz/observable/state';
 import { Timer } from '@mrpelz/observable/timer';
+import { z } from 'zod';
 
 import { Persistence } from '../../persistence.js';
 import { ScheduleEpochPair } from '../../schedule.js';
@@ -35,8 +36,16 @@ export const timer = (
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    persistence.observe(mainReference.pathString, timer_.isEnabled);
-    persistence.observe(`${mainReference.pathString}.time`, timer_.time);
+    persistence.observe(
+      mainReference.pathString,
+      timer_.isEnabled,
+      z.boolean(),
+    );
+    persistence.observe(
+      `${mainReference.pathString}.time`,
+      timer_.time,
+      z.number(),
+    );
   };
 
   return {
@@ -146,7 +155,7 @@ export const scheduledRamp = (
 
   if (persistenceSet) {
     const [name, persistence] = persistenceSet;
-    persistence.observe(`scheduledRamp/${name}`, enabled);
+    persistence.observe(`scheduledRamp/${name}`, enabled, z.boolean());
   }
 
   return {

@@ -17,6 +17,7 @@ import {
   NullState,
 } from '@mrpelz/observable/state';
 import * as sunCalc from 'suncalc';
+import { z } from 'zod';
 
 import { makeCustomStringLogger } from '../lib/logging.js';
 import { Schedule } from '../lib/schedule.js';
@@ -170,7 +171,11 @@ export const overriddenLed = (
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setBrightness);
+    context.persistence.observe(
+      mainReference.pathString,
+      setBrightness,
+      z.number(),
+    );
   };
 
   return {
@@ -267,6 +272,7 @@ export const automatedInputLogic = (
       persistence.observe(
         automationEnableManualPath,
         automationEnableManualState,
+        z.boolean(),
       );
     }
 
@@ -275,6 +281,7 @@ export const automatedInputLogic = (
       persistence.observe(
         automationEnablePermanentPath,
         automationEnablePermanentState,
+        z.boolean(),
       );
     }
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 import { Observable } from '@mrpelz/observable';
+import { z } from 'zod';
 
 import { makeLogger } from './logging.js';
 import { Persistence } from './persistence.js';
@@ -32,8 +33,8 @@ const setup = () => {
 
   const brightness = new Observable<number | null>(0);
   const on = new Observable(false);
-  persistence.observe('brightness', brightness);
-  persistence.observe('on', on);
+  persistence.observe('brightness', brightness, z.number().nullable());
+  persistence.observe('on', on, z.boolean());
 
   return { brightness, on, persistence };
 };
@@ -104,11 +105,37 @@ describe('Persistence', () => {
     expect(on.value).toBe(false);
   });
 
+  test('keeps values if the stored ones are of another kind', async () => {
+    const { brightness, on, persistence } = setup();
+    await persistence.restore();
+    brightness.set(0.5);
+
+    await writeFile(file, '{"brightness":null,"on":"yes"}');
+    await persistence.restore();
+
+    expect(brightness.value).toBeNull();
+    expect(on.value).toBe(false);
+
+    // the broken one is replaced
+    persistence.persist();
+    expect(await readStored()).toEqual({ brightness: null, on: false });
+  });
+
+  test('keeps values if the file contains something else', async () => {
+    const { on, persistence } = setup();
+    await persistence.restore();
+
+    await writeFile(file, '[true]');
+    await persistence.restore();
+
+    expect(on.value).toBe(false);
+  });
+
   test('does not accept an identifier twice', () => {
     const { persistence } = setup();
 
-    expect(() => persistence.observe('on', new Observable(false))).toThrow(
-      'identifier "on" already in use',
-    );
+    expect(() =>
+      persistence.observe('on', new Observable(false), z.boolean()),
+    ).toThrow('identifier "on" already in use');
   });
 });

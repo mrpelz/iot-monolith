@@ -4,21 +4,26 @@ import nodePath from 'node:path';
 
 const { dirname } = nodePath;
 
-import { jsonParseGuarded } from '@mrpelz/misc-utils/data';
 import { AnyWritableObservable, Observer } from '@mrpelz/observable';
+import { z } from 'zod';
 
 import { Logger } from './logging.js';
 import { Schedule } from './schedule.js';
+import { Json } from './validation.js';
+
+const File = Json.pipe(z.record(z.string(), z.unknown()));
+
+type Persisted = {
+  observable: AnyWritableObservable<unknown>;
+  schema: z.ZodType;
+};
 
 export class Persistence {
   /** the file must not be overwritten before */
   private _isRestored = false;
 
   private readonly _log: Logger;
-  private readonly _observables = new Map<
-    string,
-    AnyWritableObservable<unknown>
-  >();
+  private readonly _observables = new Map<string, Persisted>();
 
   private _pastPersistValues = {} as Record<string, unknown>;
   private readonly _path: string;
@@ -33,15 +38,20 @@ export class Persistence {
     schedule.addTask(() => this.persist());
   }
 
-  observe(
+  /** stored values are only restored if they match `schema` */
+  observe<T>(
     identifier: string,
-    observable: AnyWritableObservable<unknown>,
+    observable: AnyWritableObservable<NoInfer<T>>,
+    schema: z.ZodType<T>,
   ): Observer {
     if (this._observables.has(identifier)) {
       throw new Error(`identifier "${identifier}" already in use`);
     }
 
-    this._observables.set(identifier, observable);
+    this._observables.set(identifier, {
+      observable: observable as AnyWritableObservable<unknown>,
+      schema,
+    });
 
     return {
       remove: () => this._observables.delete(identifier),
@@ -55,7 +65,10 @@ export class Persistence {
       try {
         const result = {} as Record<string, unknown>;
 
-        for (const [identifier, observable] of this._observables.entries()) {
+        for (const [
+          identifier,
+          { observable },
+        ] of this._observables.entries()) {
           const value = observable.value;
 
           const past = this._pastPersistValues[identifier];
@@ -132,10 +145,9 @@ export class Persistence {
 
     if (!restorePayload) return;
 
-    const restoreValues =
-      jsonParseGuarded<Record<string, unknown>>(restorePayload);
-    if (restoreValues instanceof Error) {
-      this._log.error(restoreValues);
+    const { data: restoreValues, error } = File.safeParse(restorePayload);
+    if (error) {
+      this._log.error(`cannot restore: ${z.prettifyError(error)}`);
 
       return;
     }
@@ -145,10 +157,18 @@ export class Persistence {
         () => `restoring "${identifier}" to value ${JSON.stringify(value)}`,
       );
 
-      const observable = this._observables.get(identifier);
-      if (!observable) continue;
+      const persisted = this._observables.get(identifier);
+      if (!persisted) continue;
 
-      observable.set(value);
+      const { data, error: valueError } = persisted.schema.safeParse(value);
+      if (valueError) {
+        this._log.error(
+          `cannot restore "${identifier}": ${z.prettifyError(valueError)}`,
+        );
+        continue;
+      }
+
+      persisted.observable.set(data);
     }
 
     this._pastPersistValues = restoreValues;

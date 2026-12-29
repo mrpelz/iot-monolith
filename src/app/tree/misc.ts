@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
 
 import { Observable, ReadOnlyObservable } from '@mrpelz/observable';
+import { z } from 'zod';
 
 import { Metrics } from '../../lib/metrics.js';
 import { Schedule } from '../../lib/schedule.js';
@@ -79,8 +80,12 @@ export const sunElevation = (schedule: Schedule) => {
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    persistence.observe(mainReference.pathString, elevation);
-    persistence.observe(`${mainReference.pathString}.azimuth`, azimuth);
+    persistence.observe(mainReference.pathString, elevation, z.number());
+    persistence.observe(
+      `${mainReference.pathString}.azimuth`,
+      azimuth,
+      z.number(),
+    );
 
     const labels = Metrics.hierarchyLabels(introspection, self);
     if (!labels) return;

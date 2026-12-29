@@ -16,6 +16,7 @@ import {
   BooleanStateGroup,
   NullState,
 } from '@mrpelz/observable/state';
+import { z } from 'zod';
 
 import { Device, IpDevice } from '../../device/main.js';
 import {
@@ -44,7 +45,10 @@ import { Output as OutputService } from '../../services/output.js';
 import { OutputBinary as OutputBinaryService } from '../../services/output-ng-binary.js';
 import { OutputBuzzer as OutputBuzzerService } from '../../services/output-ng-buzzer.js';
 import { OutputDimmable as OutputDimmableService } from '../../services/output-ng-dimmable.js';
-import { OutputDimmableRGB as OutputDimmableRGBService } from '../../services/output-ng-dimmable-rgb.js';
+import {
+  OutputDimmableRGB as OutputDimmableRGBService,
+  RGB,
+} from '../../services/output-ng-dimmable-rgb.js';
 import { Context } from '../context.js';
 import { getter } from '../elements/getter.js';
 import { setter, setterNullable } from '../elements/setter.js';
@@ -159,7 +163,11 @@ export const led = <T extends string>(
 
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setBrightness);
+    context.persistence.observe(
+      mainReference.pathString,
+      setBrightness,
+      z.number(),
+    );
   };
 
   return {
@@ -205,7 +213,11 @@ export const outputNg = <T extends string>(
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setState);
+    context.persistence.observe(
+      mainReference.pathString,
+      setState,
+      z.boolean(),
+    );
   };
 
   return {
@@ -252,7 +264,7 @@ export const outputNgBuzzer = <T extends string>(
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setState);
+    context.persistence.observe(mainReference.pathString, setState, z.number());
   };
 
   return {
@@ -306,7 +318,11 @@ export const outputNgDimmable = <T extends string>(
 
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setBrightness);
+    context.persistence.observe(
+      mainReference.pathString,
+      setBrightness,
+      z.number(),
+    );
   };
 
   return {
@@ -365,7 +381,7 @@ export const outputNgDimmableRGB = <T extends string>(
 
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setState);
+    context.persistence.observe(mainReference.pathString, setState, RGB);
   };
 
   return {
@@ -409,7 +425,11 @@ export const output = <T extends string>(
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, setState);
+    context.persistence.observe(
+      mainReference.pathString,
+      setState,
+      z.boolean(),
+    );
   };
 
   return {
@@ -674,7 +694,7 @@ export const scene = <T extends string>(
     const { mainReference } = introspection.getObject(self) ?? {};
     if (!mainReference) return;
 
-    context.persistence.observe(mainReference.pathString, set);
+    context.persistence.observe(mainReference.pathString, set, z.boolean());
   };
 
   return {

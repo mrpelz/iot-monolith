@@ -6,6 +6,7 @@ import {
   BooleanState,
   BooleanStateGroup,
 } from '@mrpelz/observable/state';
+import { z } from 'zod';
 
 import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { ev1527ButtonX1 } from '../../../lib/tree/devices/ev1527-button.js';
@@ -294,6 +295,7 @@ export const logic = {
         persistence.observe(
           automationEnableManualPath,
           automationEnableManualState,
+          z.boolean(),
         );
       }
 
@@ -302,6 +304,7 @@ export const logic = {
         persistence.observe(
           automationEnablePermanentPath,
           automationEnablePermanentState,
+          z.boolean(),
         );
       }
 
