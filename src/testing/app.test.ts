@@ -253,17 +253,19 @@ describe('/metrics', () => {
     }
   });
 
-  test('contains radar motion, automations, washer and dryer', async () => {
+  test('contains radar motion, automations and appliances', async () => {
     const lines = await getMetrics();
 
     for (const name of [
       'iot_automatedinputlogic_enabled{',
       'iot_automatedinputlogic_enabled_manual{',
       'iot_automatedinputlogic_enabled_permanent{',
+      'iot_avr_isconnected{',
       'iot_dryer_isrunning{',
       'iot_dryer_remainingminutes{',
       'iot_hmmdmotion{',
       'iot_hmmdmotion_distance{',
+      'iot_infoscreen_ismasked{',
       'iot_washer_isrunning{',
       'iot_washer_remainingminutes{',
     ]) {

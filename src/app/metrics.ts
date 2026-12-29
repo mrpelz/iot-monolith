@@ -558,6 +558,34 @@ export const attachMetrics = async (
 
   // APPLIANCES
 
+  for (const item of match({ $: 'avr' as const }, excludePattern, system_)) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'avr_isConnected',
+      item.isSocketConnected.main.state,
+      labels,
+      'is AV receiver connected?',
+    );
+  }
+
+  for (const item of match(
+    { $: 'infoscreen' as const },
+    excludePattern,
+    system_,
+  )) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'infoscreen_isMasked',
+      item.masked.main.state,
+      labels,
+      'is infoscreen masked?',
+    );
+  }
+
   for (const item of match({ $: 'washer' as const }, excludePattern, system_)) {
     const labels = Metrics.hierarchyLabels(introspection, item);
     if (!labels) continue;
