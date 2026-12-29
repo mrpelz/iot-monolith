@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import nodePath from 'node:path';
 
@@ -113,7 +113,11 @@ export class Persistence {
 
     try {
       mkdirSync(dirname(this._path), { recursive: true });
-      writeFileSync(this._path, persistPayload);
+
+      // there is always a complete file, even if the power fails in between
+      const temporaryPath = `${this._path}.tmp`;
+      writeFileSync(temporaryPath, persistPayload, { flush: true });
+      renameSync(temporaryPath, this._path);
 
       this._log.info(() => 'persisted values');
     } catch (_error) {

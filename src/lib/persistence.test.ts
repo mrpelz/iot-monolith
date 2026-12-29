@@ -1,6 +1,8 @@
 import {
+  link,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   rmdir,
@@ -151,6 +153,28 @@ describe('Persistence', () => {
     persistence.persist();
 
     await expect(readStored()).rejects.toThrow('ENOENT');
+  });
+
+  test('replaces the file instead of writing into it', async () => {
+    const { on, persistence } = setup();
+    await persistence.restore();
+    persistence.persist();
+
+    // another name for the same file, which keeps what would be overwritten
+    const before = `${file}.before`;
+    await link(file, before);
+
+    on.set(true);
+    persistence.persist();
+
+    expect(JSON.parse(await readFile(before, 'utf8'))).toMatchObject({
+      on: false,
+    });
+    expect(await readStored()).toMatchObject({ on: true });
+    expect(await readdir(path.dirname(file))).toEqual([
+      'persistence.json',
+      'persistence.json.before',
+    ]);
   });
 
   test('does not accept an identifier twice', () => {
