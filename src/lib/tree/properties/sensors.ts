@@ -217,7 +217,7 @@ export const timeSeries = <U extends string | undefined>(
                           [key.getTime(), round(value_, 4)] as const,
                       ),
                   )
-                : undefined,
+                : null,
             ),
           ),
           rSquared: getter(

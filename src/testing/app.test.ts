@@ -204,16 +204,16 @@ describe('/metrics', () => {
 });
 
 describe('/api', () => {
-  test('every value belongs to an interaction of the hierarchy', async () => {
+  test('every interaction of the hierarchy has a value', async () => {
     const references = flatten(hierarchy)
       .filter((object) => isInteractionReference(object))
       .map(({ reference }) => reference);
-    const known = new Set([...references, WEB_API_UUID]);
+    expect(references.length).toBeGreaterThan(0);
 
     const values = Object.keys(await getValues());
 
-    expect(values.length).toBeGreaterThan(1);
-    expect(values.filter((reference) => !known.has(reference))).toEqual([]);
+    // the number of connected clients is not part of the hierarchy
+    expect(new Set(values)).toEqual(new Set([...references, WEB_API_UUID]));
   });
 
   test('/api/stream asks for an upgrade', async () => {
