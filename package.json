@@ -54,19 +54,25 @@
     "@mrpelz/modifiable-date": "7.34.0",
     "@mrpelz/observable": "7.34.0",
     "@mrpelz/struct": "7.34.0",
+    "express": "5.3.0",
+    "express-zod-safe": "3.2.1",
     "fetch-cookie": "3.2.0",
     "pino": "10.4.0",
+    "pino-http": "11.0.0",
     "pino-pretty": "13.2.0",
     "pjlink-control": "1.1.0",
     "prom-client": "15.1.3",
     "proper-tags": "2.0.2",
     "suncalc": "2.1.4",
     "uuid": "14.0.3",
-    "ws": "8.23.4"
+    "websocket-express": "4.1.0",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@mrpelz/boilerplate-common": "16.5.6",
     "@mrpelz/boilerplate-node": "16.5.6",
+    "@types/express": "5.0.6",
     "@types/suncalc": "1.9.2",
     "@types/ws": "8.18.2"
   },
