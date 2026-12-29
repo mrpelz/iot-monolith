@@ -15,8 +15,6 @@ const request = new MappedStruct({
   blink: new UInt8(),
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export type IndicatorRequest = TStruct<typeof request>;
 
 export class Indicator extends Service<null, IndicatorRequest> {

@@ -10,8 +10,6 @@ import {
 
 const sequenceItemRequest = new MappedStruct({
   holdTime: new UIntLE(4),
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
   value: new MappedStruct({
     rampTime: new UIntLE(4),
     value: new DoubleLE(),

@@ -10,8 +10,6 @@ const payloadStageTwo = new MappedStruct({
   remainingIterations: new UIntLE(4),
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export type OutputProgressPayload = TStruct<typeof payloadStageOne> &
   Partial<TStruct<typeof payloadStageTwo>>;
 

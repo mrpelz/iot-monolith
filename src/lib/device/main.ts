@@ -57,8 +57,6 @@ const headerIncoming = new MappedStruct({
 });
 
 const payloadOutgoing = new MappedDynamicStruct({
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
   header: new MappedStruct({
     requestIdentifier: new UInt8(),
     version: staticValue(VERSION, new UInt8()),

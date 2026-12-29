@@ -7,8 +7,6 @@ const response = new MappedStruct({
   pm10: new FloatLE(),
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export type Sds011Response = TStruct<typeof response>;
 
 export class Sds011 extends Service<Sds011Response, void> {

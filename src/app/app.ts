@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 // import { ensureKeys } from '@mrpelz/misc-utils/oop';
 import { collectDefaultMetrics } from 'prom-client';
 
@@ -113,7 +112,6 @@ export const app = async (): Promise<void> => {
 
   // serialization.inject(['fc604c87-a64c-5b70-8595-ae9a407cfe84', null]);
 
-  // @ts-ignore
   const webApi = new WebApi(logger, serialization);
   metrics.addMetric(
     'webApi_streamCount',

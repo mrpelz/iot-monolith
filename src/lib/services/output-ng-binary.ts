@@ -19,8 +19,6 @@ const sequenceItemRequest = new MappedStruct({
   value: new Bool(),
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export type OutputBinarySequenceItemRequest = TStruct<
   typeof sequenceItemRequest
 >;

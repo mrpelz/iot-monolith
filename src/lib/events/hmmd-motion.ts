@@ -8,8 +8,6 @@ const payload = new MappedStruct({
   distance: new IntLE(2),
 });
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export type HmmdMotionPayload = TStruct<typeof payload>;
 
 export class HmmdMotion extends Event<HmmdMotionPayload> {
