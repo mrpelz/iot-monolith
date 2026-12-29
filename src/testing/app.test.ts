@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/naming-convention */
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { connect } from 'node:net';
@@ -173,14 +174,39 @@ describe('general', () => {
   });
 });
 
+test('does not start with an invalid environment', async () => {
+  const persistencePath = path.join(directory, 'environment.json');
+
+  await expect(
+    startApp(persistencePath, {
+      CONNECT: 'maybe',
+      LOG_LEVEL: '8',
+      PORT: '1e9',
+    }),
+  ).rejects.toThrow(/invalid environment.*CONNECT.*LOG_LEVEL.*PORT/s);
+
+  await expect(startApp('')).rejects.toThrow(/PERSISTENCE_PATH/);
+}, 30_000);
+
+test('starts if variables are empty', async () => {
+  const persistencePath = path.join(directory, 'environment.json');
+
+  const { stop } = await startApp(persistencePath, {
+    CONNECT: '',
+    LOG_LEVEL: '',
+    STDOUT_PRETTIFY: '',
+  });
+
+  expect(await stop()).toBe(0);
+}, 30_000);
+
 test('ends with an error after a crash', async () => {
   const { port } = new URL(app.url);
 
   // the port is in use already, which ends the process after a few seconds
-  const { exit } = await startApp(
-    path.join(directory, 'crash.json'),
-    Number(port),
-  );
+  const { exit } = await startApp(path.join(directory, 'crash.json'), {
+    PORT: port,
+  });
 
   expect(await exit).toBe(1);
 }, 30_000);

@@ -34,21 +34,28 @@ export type App = {
  *
  * The environment is spelled out on purpose and nothing is inherited: with
  * `CONNECT` from an `.env.local`, tests would switch real devices.
+ * `environment` is added to it.
  */
 export const startApp = async (
   persistencePath: string,
-  usePort?: number,
+  environment: Record<string, string> = {},
 ): Promise<App> => {
-  const port = usePort ?? (await getFreePort());
+  const { PORT = String(await getFreePort()) } = environment;
 
   const app = spawn(process.execPath, ['--use_strict', MAIN], {
-    env: { PERSISTENCE_PATH: persistencePath, PORT: String(port) },
-    stdio: ['pipe', 'pipe', 'inherit'],
+    env: { PERSISTENCE_PATH: persistencePath, ...environment, PORT },
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
 
-  const exit = once(app, 'exit').then(([code]) => code as number | null);
+  // unlike `exit`, `close` waits for everything written
+  const exit = once(app, 'close').then(([code]) => code as number | null);
 
   let output = '';
+  let errors = '';
+  app.stderr.on('data', (data) => {
+    errors += data;
+    process.stderr.write(data);
+  });
 
   // `/health` is available earlier, before persisted values are restored
   await new Promise<void>((resolve, reject) => {
@@ -57,7 +64,7 @@ export const startApp = async (
       if (output.includes('started up successfully')) resolve();
     });
 
-    exit.then(() => reject(new Error(`did not start up:\n${output}`)));
+    exit.then(() => reject(new Error(`did not start up:\n${output}${errors}`)));
   });
 
   return {
@@ -68,6 +75,6 @@ export const startApp = async (
 
       return exit;
     },
-    url: `http://localhost:${port}`,
+    url: `http://localhost:${PORT}`,
   };
 };
