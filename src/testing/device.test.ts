@@ -143,7 +143,10 @@ describe.each(['udp', 'tcp'] as const)('%s', (protocol) => {
 
     // the second one is requested first, but answered later
     const responses = await Promise.all([async.request(), hello.request()]);
-    expect(responses).toEqual([null, 'HELLO,simulated,BYE']);
+    expect(responses).toEqual([
+      Buffer.of(0x0a, 0x0b, 0x0c),
+      'HELLO,simulated,BYE',
+    ]);
   });
 
   test('reads sensors', async () => {
