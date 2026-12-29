@@ -4,6 +4,7 @@ import { epochs } from '@mrpelz/modifiable-date';
 import { AnyObservableOrNullState } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 import pjlink from 'pjlink-control';
+import { z } from 'zod';
 
 import {
   ExternalStateScheduled,
@@ -138,7 +139,7 @@ export const properties = {
         if (error0) return ExternalStateScheduled.doNotSet;
 
         const [error1, isMasked] = await safeAsync(
-          response.json() as Promise<boolean>,
+          response.json().then((value) => z.boolean().parse(value)),
         );
         return error1 ? ExternalStateScheduled.doNotSet : isMasked;
       }, every5Seconds),
@@ -161,7 +162,7 @@ export const properties = {
           if (error0) return ExternalStateSettableScheduled.doNotSet;
 
           const [error1, isOn] = await safeAsync(
-            response.json() as Promise<boolean>,
+            response.json().then((value) => z.boolean().parse(value)),
           );
           return error1 ? ExternalStateSettableScheduled.doNotSet : isOn;
         },

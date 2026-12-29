@@ -1,8 +1,10 @@
-import { jsonParseGuarded } from '@mrpelz/misc-utils/data';
-import { isPlainObject, Primitive } from '@mrpelz/misc-utils/oop';
+import { safeAsync } from '@mrpelz/misc-utils/async';
+import { Primitive } from '@mrpelz/misc-utils/oop';
 import { NullState, ReadOnlyNullState } from '@mrpelz/observable/state';
+import { z } from 'zod';
 
 import { Schedule } from './schedule.js';
+import { Json } from './validation.js';
 
 export class HTTPPoll<I extends string, T extends Record<I, Primitive>> {
   private readonly _events = new NullState<T>();
@@ -13,34 +15,27 @@ export class HTTPPoll<I extends string, T extends Record<I, Primitive>> {
   constructor(
     schedule: Schedule,
     private _url: string | URL,
+    /** of a single event */
+    private _schema: z.ZodType<T>,
     private _init?: RequestInit,
     private _identifier = 'id' as I,
   ) {
     schedule.addTask(() => this._task());
   }
 
-  private async _poll(): Promise<T[] | undefined> {
-    const payload = jsonParseGuarded(
-      await fetch(this._url, this._init).then((response) => response.text()),
+  private async _poll(): Promise<T[]> {
+    const [error, payload] = await safeAsync(
+      fetch(this._url, this._init).then((response) => response.text()),
     );
+    if (error) return [];
 
-    if (!payload || !Array.isArray(payload) || payload.length === 0) {
-      return undefined;
-    }
+    const { data } = Json.pipe(z.array(this._schema)).safeParse(payload);
 
-    for (const item of payload) {
-      if (!isPlainObject(item)) return undefined;
-      if (!(this._identifier in item)) return undefined;
-    }
-
-    return payload;
+    return data ?? [];
   }
 
   private async _task() {
-    const pollResult = await this._poll();
-    if (!pollResult) return;
-
-    for (const item of pollResult) {
+    for (const item of await this._poll()) {
       const id = item[this._identifier];
       if (this._handledIdentifiers.has(id)) continue;
 
@@ -58,6 +53,7 @@ export class HTTPPoll<I extends string, T extends Record<I, Primitive>> {
 //     true,
 //   ),
 //   'https://nina.api.proxy.bund.dev/api31/dashboard/020000000000.json',
+//   z.looseObject({ id: z.string() }),
 //   {
 //     headers: {
 //       accept: 'application/json',
