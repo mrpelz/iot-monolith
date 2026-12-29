@@ -252,6 +252,26 @@ describe('/metrics', () => {
       expect(lines.filter((line) => line.startsWith(name))).toHaveLength(1);
     }
   });
+
+  test('contains radar motion, automations, washer and dryer', async () => {
+    const lines = await getMetrics();
+
+    for (const name of [
+      'iot_automatedinputlogic_enabled{',
+      'iot_automatedinputlogic_enabled_manual{',
+      'iot_automatedinputlogic_enabled_permanent{',
+      'iot_dryer_isrunning{',
+      'iot_dryer_remainingminutes{',
+      'iot_hmmdmotion{',
+      'iot_hmmdmotion_distance{',
+      'iot_washer_isrunning{',
+      'iot_washer_remainingminutes{',
+    ]) {
+      expect(
+        lines.filter((line) => line.startsWith(name)).length,
+      ).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('/api', () => {

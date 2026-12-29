@@ -234,6 +234,36 @@ export const attachMetrics = async (
     );
   }
 
+  for (const item of match(
+    { $: 'automatedInputLogic' as const },
+    excludePattern,
+    system_,
+  )) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'automatedInputLogic_enabled',
+      item.automationEnable.main.state,
+      labels,
+      'is automation enabled in every way?',
+    );
+
+    metrics.addMetric(
+      'automatedInputLogic_enabled_manual',
+      item.automationEnable.manual.state,
+      labels,
+      'is automation enabled or was it paused by a button?',
+    );
+
+    metrics.addMetric(
+      'automatedInputLogic_enabled_permanent',
+      item.automationEnable.permanent.state,
+      labels,
+      'is automation enabled by its switch?',
+    );
+  }
+
   // SENSORS
 
   for (const item of match(
@@ -356,6 +386,29 @@ export const attachMetrics = async (
     if (!labels) continue;
 
     metrics.addMetric('inputGrouping', item.state, labels);
+  }
+
+  for (const item of match(
+    { $: 'hmmdMotion' as const },
+    excludePattern,
+    system_,
+  )) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'hmmdMotion',
+      item.state,
+      labels,
+      'is motion detected by radar?',
+    );
+
+    metrics.addMetric(
+      'hmmdMotion_distance',
+      item.distance.state,
+      { ...labels, unit: 'cm' },
+      'distance to moving target',
+    );
   }
 
   // for (const item of match({ $: 'co2' as const }, excludePattern, system_)) {
@@ -500,6 +553,102 @@ export const attachMetrics = async (
       'window_tamperSwitch',
       item.open.tamperSwitch.state,
       labels,
+    );
+  }
+
+  // APPLIANCES
+
+  for (const item of match({ $: 'washer' as const }, excludePattern, system_)) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'washer_isConnected',
+      item.isSocketConnected.main.state,
+      labels,
+      'is washer connected?',
+    );
+
+    metrics.addMetric(
+      'washer_isDoorLocked',
+      item.isDoorLocked.state,
+      labels,
+      'is washer door locked?',
+    );
+
+    metrics.addMetric(
+      'washer_isDoorOpen',
+      item.isDoorOpen.state,
+      labels,
+      'is washer door open?',
+    );
+
+    metrics.addMetric(
+      'washer_isOn',
+      item.isOn.state,
+      labels,
+      'is washer switched on?',
+    );
+
+    metrics.addMetric(
+      'washer_isRunning',
+      item.isRunning.state,
+      labels,
+      'is washer running?',
+    );
+
+    metrics.addMetric(
+      'washer_remainingMinutes',
+      item.remainingMinutes.state,
+      labels,
+      'remaining minutes of washer',
+    );
+  }
+
+  for (const item of match({ $: 'dryer' as const }, excludePattern, system_)) {
+    const labels = Metrics.hierarchyLabels(introspection, item);
+    if (!labels) continue;
+
+    metrics.addMetric(
+      'dryer_isBottomFilterNeedsCleaning',
+      item.isBottomFilterNeedsCleaning.state,
+      labels,
+      'does bottom filter of dryer need cleaning?',
+    );
+
+    metrics.addMetric(
+      'dryer_isConnected',
+      item.isSocketConnected.main.state,
+      labels,
+      'is dryer connected?',
+    );
+
+    metrics.addMetric(
+      'dryer_isDoorOpen',
+      item.isDoorOpen.state,
+      labels,
+      'is dryer door open?',
+    );
+
+    metrics.addMetric(
+      'dryer_isOn',
+      item.isOn.state,
+      labels,
+      'is dryer switched on?',
+    );
+
+    metrics.addMetric(
+      'dryer_isRunning',
+      item.isRunning.state,
+      labels,
+      'is dryer running?',
+    );
+
+    metrics.addMetric(
+      'dryer_remainingMinutes',
+      item.remainingMinutes.state,
+      labels,
+      'remaining minutes of dryer',
     );
   }
 };
