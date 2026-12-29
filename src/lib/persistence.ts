@@ -11,6 +11,9 @@ import { callstack, Input, Logger } from './log.js';
 import { Schedule } from './schedule.js';
 
 export class Persistence {
+  /** the file must not be overwritten before */
+  private _isRestored = false;
+
   private readonly _log: Input;
   private readonly _observables = new Map<
     string,
@@ -46,6 +49,8 @@ export class Persistence {
   }
 
   persist(): void {
+    if (!this._isRestored) return;
+
     const persistValues = (() => {
       try {
         const result = {} as Record<string, unknown>;
@@ -122,6 +127,9 @@ export class Persistence {
         return null;
       }
     })();
+
+    this._isRestored = true;
+
     if (!restorePayload) return;
 
     const restoreValues =

@@ -159,6 +159,19 @@ describe('general', () => {
   });
 });
 
+describe('persistence', () => {
+  test('values survive a restart', async () => {
+    const { setState, state } = setterBoolean;
+    await writeHook(setState, false);
+
+    expect(await app.stop()).toBe(0);
+    // eslint-disable-next-line require-atomic-updates
+    app = await startApp(path.join(directory, 'persistence.json'));
+
+    expect(await getValue(state.reference)).toBe(false);
+  }, 30_000);
+});
+
 describe('/metrics', () => {
   test('can be read by Prometheus', async () => {
     const response = await request('/metrics');

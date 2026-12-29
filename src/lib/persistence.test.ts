@@ -55,6 +55,20 @@ describe('Persistence', () => {
     expect(after.on.value).toBe(true);
   });
 
+  test('does not overwrite the file before it was restored', async () => {
+    const before = setup();
+    await before.persistence.restore();
+    before.on.set(true);
+    before.persistence.persist();
+
+    const after = setup();
+    // e.g. by its schedule, while the application is still starting
+    after.persistence.persist();
+    await after.persistence.restore();
+
+    expect(after.on.value).toBe(true);
+  });
+
   test('creates file and directory if there are none', async () => {
     const { brightness, on, persistence } = setup();
 
