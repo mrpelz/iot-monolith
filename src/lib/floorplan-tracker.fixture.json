@@ -1,0 +1,340 @@
+{
+  "full": {
+    "people": {
+      "kim-uuid": {
+        "activity": "walking",
+        "aliases": ["visit-uuid"],
+        "areas": ["coats"],
+        "cameras": ["camera4", "hallway"],
+        "confidence": 0.91,
+        "headingDeg": 95,
+        "headingRoom": null,
+        "headingRoomP": 0.7,
+        "heightM": 1.66,
+        "key": "kim-uuid",
+        "kind": "guest",
+        "lastSeen": 1797867980000,
+        "moving": true,
+        "name": "Kim",
+        "position": {
+          "plan": "ground",
+          "x": 3.2,
+          "y": 4.1
+        },
+        "recognizedBy": ["face"],
+        "room": "hallway",
+        "since": 1797867980000,
+        "speedMps": 1.12,
+        "uuid": "kim-uuid"
+      },
+      "visit-13": {
+        "activity": "standing",
+        "aliases": [],
+        "areas": [],
+        "cameras": ["hallway"],
+        "confidence": 0,
+        "headingDeg": null,
+        "headingRoom": null,
+        "headingRoomP": null,
+        "heightM": null,
+        "key": "visit-13",
+        "kind": "unknown",
+        "lastSeen": 1797867980000,
+        "moving": false,
+        "name": null,
+        "position": null,
+        "recognizedBy": [],
+        "room": null,
+        "since": 1797867980000,
+        "speedMps": null,
+        "uuid": null
+      }
+    },
+    "rooms": {
+      "livingRoom": {
+        "areas": ["sofa"],
+        "confidence": 0.81,
+        "devices": [],
+        "doorsOpen": ["livingRoom"],
+        "guests": 0,
+        "lastEntry": {
+          "key": "alex-uuid",
+          "kind": "member",
+          "name": "Alex",
+          "time": 1797867980000,
+          "uuid": "alex-uuid"
+        },
+        "lastExit": null,
+        "members": 1,
+        "motion": {
+          "since": 1797867980000,
+          "state": "off"
+        },
+        "occupied": true,
+        "people": [
+          {
+            "areas": [],
+            "confidence": 0.8,
+            "key": "alex-uuid",
+            "kind": "member",
+            "name": "Alex",
+            "seen": false,
+            "since": 1797867980000,
+            "speedMps": null,
+            "uuid": "alex-uuid"
+          }
+        ],
+        "seen": 0,
+        "since": 1797867980000,
+        "unknown": 0
+      },
+      "bath": {
+        "areas": [],
+        "confidence": 0.33,
+        "devices": [],
+        "doorsOpen": [],
+        "guests": 0,
+        "lastEntry": null,
+        "lastExit": null,
+        "members": 0,
+        "motion": null,
+        "occupied": null,
+        "people": [],
+        "seen": 0,
+        "since": 1797867980000,
+        "unknown": 0
+      }
+    },
+    "subareas": {
+      "livingRoom:sofa": {
+        "confidence": 0.7,
+        "motion": {
+          "since": 1797867980000,
+          "state": "off"
+        },
+        "occupied": true,
+        "people": [],
+        "since": 1797867980000
+      }
+    },
+    "persons": {
+      "alex-uuid": {
+        "headingDeg": null,
+        "headingRoom": null,
+        "headingRoomP": null,
+        "heightM": null,
+        "position": null,
+        "speedMps": null,
+        "areas": [],
+        "cameras": [],
+        "recognizedBy": [],
+        "activity": "out of sight",
+        "aliases": [],
+        "awaySince": null,
+        "confidence": 0.8,
+        "heightLearnedM": 1.79,
+        "home": true,
+        "key": "alex-uuid",
+        "kind": "member",
+        "lastSeen": 1797867980000,
+        "moving": false,
+        "name": "Alex",
+        "others": [
+          {
+            "room": "kitchen",
+            "confidence": 0.15
+          }
+        ],
+        "room": "livingRoom",
+        "seen": false,
+        "since": 1797867980000,
+        "typicalSpeedMps": 1.05,
+        "uuid": "alex-uuid"
+      },
+      "kim-uuid": {
+        "headingDeg": 95,
+        "headingRoom": null,
+        "headingRoomP": 0.7,
+        "heightM": 1.66,
+        "position": {
+          "plan": "ground",
+          "x": 3.2,
+          "y": 4.1
+        },
+        "speedMps": 1.12,
+        "areas": ["coats"],
+        "cameras": ["camera4", "hallway"],
+        "recognizedBy": ["face"],
+        "activity": "walking",
+        "aliases": ["visit-uuid"],
+        "awaySince": null,
+        "confidence": 0.93,
+        "heightLearnedM": null,
+        "home": true,
+        "key": "kim-uuid",
+        "kind": "guest",
+        "lastSeen": 1797867980000,
+        "moving": true,
+        "name": "Kim",
+        "others": [],
+        "room": "hallway",
+        "seen": true,
+        "since": 1797867980000,
+        "typicalSpeedMps": 0.9,
+        "uuid": "kim-uuid"
+      },
+      "sam-uuid": {
+        "headingDeg": null,
+        "headingRoom": null,
+        "headingRoomP": null,
+        "heightM": null,
+        "position": null,
+        "speedMps": null,
+        "areas": [],
+        "cameras": [],
+        "recognizedBy": [],
+        "activity": "unknown",
+        "aliases": [],
+        "awaySince": null,
+        "confidence": 0.4,
+        "heightLearnedM": null,
+        "home": null,
+        "key": "sam-uuid",
+        "kind": "member",
+        "lastSeen": null,
+        "moving": false,
+        "name": "Sam",
+        "others": [
+          {
+            "room": "outside",
+            "confidence": 0.4
+          }
+        ],
+        "room": null,
+        "seen": false,
+        "since": 1797867980000,
+        "typicalSpeedMps": null,
+        "uuid": "sam-uuid"
+      },
+      "visit-13": {
+        "headingDeg": null,
+        "headingRoom": null,
+        "headingRoomP": null,
+        "heightM": null,
+        "position": null,
+        "speedMps": null,
+        "areas": [],
+        "cameras": ["hallway"],
+        "recognizedBy": [],
+        "activity": "standing",
+        "aliases": [],
+        "awaySince": null,
+        "confidence": 1,
+        "heightLearnedM": null,
+        "home": true,
+        "key": "visit-13",
+        "kind": "unknown",
+        "lastSeen": 1797867980000,
+        "moving": false,
+        "name": null,
+        "others": [],
+        "room": null,
+        "seen": true,
+        "since": 1797867980000,
+        "typicalSpeedMps": null,
+        "uuid": null
+      }
+    },
+    "home": {
+      "anyone": true,
+      "guests": ["Kim"],
+      "lastArrival": {
+        "key": "kim-uuid",
+        "kind": "guest",
+        "name": "Kim",
+        "time": 1797867980000,
+        "uuid": "kim-uuid"
+      },
+      "lastDeparture": null,
+      "members": ["Alex"],
+      "unknown": 0
+    },
+    "cameras": {
+      "hallway": {
+        "connected": true,
+        "drift": "ok",
+        "fps": null,
+        "lagS": 0.12,
+        "people": 1,
+        "privacy": false,
+        "privacyUntil": null
+      }
+    },
+    "doors": {
+      "livingRoom": {
+        "lastPassedBy": {
+          "key": "kim-uuid",
+          "kind": "guest",
+          "name": "Kim",
+          "time": 1797867980000,
+          "uuid": "kim-uuid"
+        },
+        "occluded": false,
+        "raw": true,
+        "since": 1797867980000,
+        "state": true
+      }
+    },
+    "devices": {
+      "tv:screen": {
+        "occluded": null,
+        "raw": null,
+        "since": 1797867980000,
+        "state": "on"
+      }
+    },
+    "type": "automation",
+    "full": true,
+    "time": 1797867980000
+  },
+  "changes": {
+    "persons": {
+      "kim-uuid": {
+        "headingDeg": null,
+        "headingRoom": null,
+        "headingRoomP": null,
+        "heightM": null,
+        "position": null,
+        "speedMps": null,
+        "areas": [],
+        "cameras": [],
+        "recognizedBy": [],
+        "activity": "away",
+        "aliases": ["old-uuid"],
+        "awaySince": 1797867980000,
+        "confidence": 0.97,
+        "heightLearnedM": null,
+        "home": false,
+        "key": "kim-uuid",
+        "kind": "guest",
+        "lastSeen": 1797867980000,
+        "moving": false,
+        "name": "Kim",
+        "others": [],
+        "room": null,
+        "seen": false,
+        "since": 1797867980000,
+        "typicalSpeedMps": 0.9,
+        "uuid": "kim-uuid"
+      },
+      "visit-13": null
+    },
+    "people": {
+      "kim-uuid": null,
+      "visit-13": null
+    },
+    "type": "automation",
+    "full": false,
+    "time": 1797867981000
+  }
+}

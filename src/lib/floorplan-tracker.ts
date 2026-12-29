@@ -1,11 +1,14 @@
+import { objectKeys } from '@mrpelz/misc-utils/oop';
 import {
   Observable,
   type Observer,
   ReadOnlyObservable,
 } from '@mrpelz/observable';
 import { WebSocket } from 'ws';
+import { z } from 'zod';
 
 import { Logger } from './logging.js';
+import { Json } from './validation.js';
 
 export type FloorplanTrackerOptions = {
   logger: Logger;
@@ -22,146 +25,191 @@ export type FloorplanTrackerOptions = {
 // What the tracker's /automation endpoint sends, as it sends it (times: epoch ms). See its README,
 // "Automation endpoint", for what each field means.
 
-export type PersonKind = 'guest' | 'member' | 'unknown';
-export type Activity =
-  'away' | 'out of sight' | 'standing' | 'unknown' | 'walking';
-export type Who = {
-  key: string | null;
-  kind: PersonKind;
-  name: string | null;
-  time: number;
-  uuid: string | null;
-};
-export type Position = { plan: string; x: number; y: number };
-export type Motion = { since: number; state: 'off' | 'on' };
+/** null means "cannot say", and so does a field which is missing */
+const orNull = <T extends z.ZodType>(schema: T) =>
+  schema.nullable().default(null);
+
+// (a kind or an activity added to the tracker later is not worth losing everything else about a person)
+const PersonKind = z.enum(['guest', 'member', 'unknown']).catch('unknown');
+const Activity = z
+  .enum(['away', 'out of sight', 'standing', 'unknown', 'walking'])
+  .catch('unknown');
+
+const Who = z.object({
+  key: orNull(z.string()),
+  kind: PersonKind,
+  name: orNull(z.string()),
+  time: orNull(z.number()),
+  uuid: orNull(z.string()),
+});
+const Position = z.object({ plan: z.string(), x: z.number(), y: z.number() });
+const Motion = z.object({
+  since: orNull(z.number()),
+  state: z.enum(['off', 'on']),
+});
 
 /** someone a camera sees right now, by the uuid they go by (`key`); `confidence`: that it is them */
-export type TrackedPerson = {
-  activity: Activity;
-  aliases: string[];
-  areas: string[];
-  cameras: string[];
-  confidence: number;
-  headingDeg: number | null;
-  headingRoom: string | null;
-  headingRoomP: number | null;
-  heightM: number | null;
-  key: string;
-  kind: PersonKind;
-  lastSeen: number | null;
-  moving: boolean;
-  name: string | null;
-  position: Position | null;
-  recognizedBy: string[];
-  room: string | null;
-  since: number | null;
-  speedMps: number | null;
-  uuid: string | null;
-};
+const TrackedPerson = z.object({
+  activity: Activity,
+  aliases: z.array(z.string()),
+  areas: z.array(z.string()),
+  cameras: z.array(z.string()),
+  confidence: z.number(),
+  headingDeg: orNull(z.number()),
+  headingRoom: orNull(z.string()),
+  headingRoomP: orNull(z.number()),
+  heightM: orNull(z.number()),
+  key: z.string(),
+  kind: PersonKind,
+  lastSeen: orNull(z.number()),
+  moving: z.boolean(),
+  name: orNull(z.string()),
+  position: orNull(Position),
+  recognizedBy: z.array(z.string()),
+  room: orNull(z.string()),
+  since: orNull(z.number()),
+  speedMps: orNull(z.number()),
+  uuid: orNull(z.string()),
+});
 /**
  * where a member or guest is, seen or not; `confidence`: that they are in `room` (or away).
  * `room` is null while away and while no room is at least 50 % likely; `others`: where else they may be
  */
-export type PersonState = Omit<TrackedPerson, 'key'> & {
-  awaySince: number | null;
-  heightLearnedM: number | null;
-  home: boolean | null;
-  key: string | null;
-  others: { confidence: number; room: string }[];
-  seen: boolean;
-  typicalSpeedMps: number | null;
-};
-export type RoomPerson = {
-  areas: string[];
-  confidence: number;
-  key: string | null;
-  kind: PersonKind;
-  name: string | null;
-  seen: boolean;
-  since: number | null;
-  speedMps: number | null;
-  uuid: string | null;
-};
-export type RoomState = {
-  areas: string[];
+const PersonState = TrackedPerson.extend({
+  awaySince: orNull(z.number()),
+  heightLearnedM: orNull(z.number()),
+  home: orNull(z.boolean()),
+  key: orNull(z.string()),
+  others: z.array(z.object({ confidence: z.number(), room: z.string() })),
+  seen: z.boolean(),
+  typicalSpeedMps: orNull(z.number()),
+});
+const RoomPerson = z.object({
+  areas: z.array(z.string()),
+  confidence: z.number(),
+  key: orNull(z.string()),
+  kind: PersonKind,
+  name: orNull(z.string()),
+  seen: z.boolean(),
+  since: orNull(z.number()),
+  speedMps: orNull(z.number()),
+  uuid: orNull(z.string()),
+});
+const RoomState = z.object({
+  areas: z.array(z.string()),
   /** how likely somebody is in there */
-  confidence: number;
-  devices: { device: string; part: string; state: string }[];
-  doorsOpen: string[];
-  guests: number;
-  lastEntry: Who | null;
-  lastExit: Who | null;
-  members: number;
-  motion: Motion | null;
+  confidence: z.number(),
+  devices: z.array(
+    z.object({ device: z.string(), part: z.string(), state: z.string() }),
+  ),
+  doorsOpen: z.array(z.string()),
+  guests: z.number(),
+  lastEntry: orNull(Who),
+  lastExit: orNull(Who),
+  members: z.number(),
+  motion: orNull(Motion),
   /** null: cannot be said (between 20 % and 50 %) */
-  occupied: boolean | null;
-  people: RoomPerson[];
-  seen: number;
+  occupied: orNull(z.boolean()),
+  people: z.array(RoomPerson),
+  seen: z.number(),
   /** since when `occupied` is what it is */
-  since: number | null;
-  unknown: number;
-};
-export type SubareaState = {
-  confidence: number;
-  motion: Motion | null;
-  occupied: boolean | null;
-  people: RoomPerson[];
-  since: number | null;
-};
-export type HomeState = {
+  since: orNull(z.number()),
+  unknown: z.number(),
+});
+const SubareaState = z.object({
+  confidence: z.number(),
+  motion: orNull(Motion),
+  occupied: orNull(z.boolean()),
+  people: z.array(RoomPerson),
+  since: orNull(z.number()),
+});
+const HomeState = z.object({
   /** null: cannot be said */
-  anyone: boolean | null;
-  guests: string[];
-  lastArrival: Who | null;
-  lastDeparture: Who | null;
-  members: string[];
-  unknown: number;
-};
-export type CameraState = {
-  connected: boolean;
-  drift: string | null;
-  fps: number | null;
-  lagS: number | null;
-  people: number;
+  anyone: orNull(z.boolean()),
+  guests: z.array(z.string()),
+  lastArrival: orNull(Who),
+  lastDeparture: orNull(Who),
+  members: z.array(z.string()),
+  unknown: z.number(),
+});
+const CameraState = z.object({
+  connected: z.boolean(),
+  drift: orNull(z.string()),
+  fps: orNull(z.number()),
+  lagS: orNull(z.number()),
+  people: z.number(),
   /** in privacy mode: not watching, and turned away if it can be */
-  privacy: boolean;
+  privacy: z.boolean(),
   /** when privacy mode ends by itself; null: when switched off */
-  privacyUntil: number | null;
+  privacyUntil: orNull(z.number()),
+});
+const DeviceState = z.object({
+  occluded: orNull(z.boolean()),
+  raw: orNull(z.string()),
+  since: orNull(z.number()),
+  state: orNull(z.string()),
+});
+const DoorState = z.object({
+  lastPassedBy: orNull(Who),
+  occluded: orNull(z.boolean()),
+  raw: orNull(z.boolean()),
+  since: orNull(z.number()),
+  state: orNull(z.boolean()),
+});
+
+export type PersonKind = z.infer<typeof PersonKind>;
+export type Activity = z.infer<typeof Activity>;
+export type Who = z.infer<typeof Who>;
+export type Position = z.infer<typeof Position>;
+export type Motion = z.infer<typeof Motion>;
+export type TrackedPerson = z.infer<typeof TrackedPerson>;
+export type PersonState = z.infer<typeof PersonState>;
+export type RoomPerson = z.infer<typeof RoomPerson>;
+export type RoomState = z.infer<typeof RoomState>;
+export type SubareaState = z.infer<typeof SubareaState>;
+export type HomeState = z.infer<typeof HomeState>;
+export type CameraState = z.infer<typeof CameraState>;
+export type DeviceState = z.infer<typeof DeviceState>;
+export type DoorState = z.infer<typeof DoorState>;
+
+/** what an entry of each section looks like; `home` is a single entry */
+const SECTIONS = {
+  cameras: CameraState,
+  devices: DeviceState,
+  doors: DoorState,
+  home: HomeState,
+  people: TrackedPerson,
+  persons: PersonState,
+  rooms: RoomState,
+  subareas: SubareaState,
 };
-export type SensorState<T> = {
-  lastPassedBy: Who | null;
-  occluded: boolean | null;
-  raw: T | null;
-  since: number | null;
-  state: T | null;
-};
-export type DoorState = SensorState<boolean>;
-export type DeviceState = Omit<SensorState<string>, 'lastPassedBy'>;
+type Section = keyof typeof SECTIONS;
+
+/** entries are checked one by one, so that a broken one does not affect the others */
+const Entries = z.record(z.string(), z.unknown()).nullish();
+const Message = Json.pipe(
+  z.object({
+    cameras: Entries,
+    devices: Entries,
+    doors: Entries,
+    error: z.unknown().optional(),
+    /** everything, otherwise only what has changed */
+    full: z.boolean().default(false),
+    home: Entries,
+    ok: z.boolean().optional(),
+    people: Entries,
+    persons: Entries,
+    rooms: Entries,
+    subareas: Entries,
+    type: z.string().optional(),
+  }),
+);
+type Message = z.infer<typeof Message>;
 
 /** every field as its own observable (reporting only its own changes), and `state`: all of it at once; null: unknown */
 export type Observables<T> = {
   readonly [K in keyof T]-?: ReadOnlyObservable<T[K] | null>;
 } & { readonly state: ReadOnlyObservable<T | null> };
-
-type Section =
-  | 'cameras'
-  | 'devices'
-  | 'doors'
-  | 'home'
-  | 'people'
-  | 'persons'
-  | 'rooms'
-  | 'subareas';
-const SECTIONS: Section[] = [
-  'cameras',
-  'devices',
-  'doors',
-  'home',
-  'people',
-  'persons',
-  'rooms',
-  'subareas',
-];
 
 type Registered = RegisteredSensor & { observer: Observer };
 type RegisteredSensor = {
@@ -183,6 +231,8 @@ const sameJson = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
 export class FloorplanTracker {
+  /** entries which are ignored at the moment, by `<section>/<id>` */
+  private readonly _broken = new Set<string>();
   private readonly _connected = new Observable<boolean>(false);
   private readonly _groups = new Set<Group>();
   private readonly _log: Logger;
@@ -206,24 +256,40 @@ export class FloorplanTracker {
     this._log = _options.logger.child({ head: 'FloorplanTracker' });
   }
 
-  private _apply(message: Record<string, unknown>): void {
+  private _apply(message: Message): void {
     if (message.full || !this._view) {
-      this._view = new Map(SECTIONS.map((s) => [s, new Map()]));
+      this._view = new Map(objectKeys(SECTIONS).map((s) => [s, new Map()]));
     }
-    for (const section of SECTIONS) {
-      const entries = message[section] as Record<string, unknown> | undefined;
+    for (const section of objectKeys(SECTIONS)) {
+      const entries = message[section];
       const map = this._view.get(section);
       if (!entries || !map) continue;
-      if (section === 'home') {
-        map.set('', entries);
-        continue;
-      }
-      for (const [id, value] of Object.entries(entries)) {
-        if (value === null) map.delete(id);
-        else map.set(id, value);
+      for (const [id, value] of section === 'home'
+        ? [['', entries] as const]
+        : Object.entries(entries)) {
+        const entry = this._check(section, id, value);
+        if (entry === null) map.delete(id);
+        else map.set(id, entry);
       }
     }
     this._update();
+  }
+
+  /** an entry as it should be (null: gone, or not what it should be: nothing can be said then) */
+  private _check(section: Section, id: string, value: unknown): unknown {
+    if (value === null) return null;
+    const key = `${section}/${id}`;
+    const { data, error } = SECTIONS[section].safeParse(value);
+    if (!error) {
+      this._broken.delete(key);
+      return data;
+    }
+    // (once: it may be sent again every second)
+    if (!this._broken.has(key)) {
+      this._log.error(`ignoring "${key}": ${z.prettifyError(error)}`);
+    }
+    this._broken.add(key);
+    return null;
   }
 
   private _connect(): void {
@@ -246,10 +312,9 @@ export class FloorplanTracker {
     socket.on('message', (data, isBinary) => {
       if (isBinary) return;
       this._kick();
-      let message: Record<string, unknown>;
-      try {
-        message = JSON.parse(data.toString()) as Record<string, unknown>;
-      } catch {
+      const { data: message, error } = Message.safeParse(data.toString());
+      if (error) {
+        this._log.error(`ignoring message: ${z.prettifyError(error)}`);
         return;
       }
       if (message.ok === false && message.error) {
