@@ -23,7 +23,7 @@ export const orchestrate =
     includeEndSleep?: boolean,
   ) => Promise<void>) =>
   async (state, includeEndSleep = _includeEndSleep) => {
-    let count = 1;
+    let count = 0;
 
     if (isOrchestrationTimedSteps(orchestration)) {
       for (const [value, time] of orchestration) {

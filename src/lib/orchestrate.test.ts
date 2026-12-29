@@ -20,9 +20,16 @@ const run = async (orchestration: Orchestration<number>) => {
   });
 };
 
+/** how long two values take, in steps */
+const getDuration = async (includeEndSleep: boolean) => {
+  const start = Date.now();
+  await orchestrate([STEP, [1, 2]])(new Observable(0), includeEndSleep);
+
+  return Math.round((Date.now() - start) / STEP);
+};
+
 describe('orchestrate', () => {
-  // the pause is skipped one step too early: before the last value, not after it
-  test.failing('holds each value for the same time', async () => {
+  test('holds each value for the same time', async () => {
     expect(await run([STEP, [1, 2, 3]])).toEqual([
       [1, 1],
       [2, 1],
@@ -30,7 +37,7 @@ describe('orchestrate', () => {
     ]);
   });
 
-  test.failing('holds each value for its own time', async () => {
+  test('holds each value for its own time', async () => {
     expect(
       await run([
         [1, STEP],
@@ -42,5 +49,10 @@ describe('orchestrate', () => {
       [2, 2],
       [3, undefined],
     ]);
+  });
+
+  test('waits after the last value only if asked to', async () => {
+    expect(await getDuration(false)).toBe(1);
+    expect(await getDuration(true)).toBe(2);
   });
 });
