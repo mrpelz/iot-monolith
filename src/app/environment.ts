@@ -19,6 +19,7 @@ const {
   NODE_ENV,
   PERSISTENCE_PATH,
   PJLINK_PASSWORD,
+  PORT,
   TELEGRAM_TOKEN,
 } = process.env;
 
@@ -36,4 +37,5 @@ export const logLevel = LOG_LEVEL ? Number(parse(LOG_LEVEL)) : undefined;
 export const logTelegram = LOG_TELEGRAM ? Boolean(parse(LOG_TELEGRAM)) : false;
 export const peristencePath = PERSISTENCE_PATH;
 export const pjlinkPassword = PJLINK_PASSWORD;
+export const port = PORT ? Number(parse(PORT)) : 1337;
 export const telegramToken = TELEGRAM_TOKEN;

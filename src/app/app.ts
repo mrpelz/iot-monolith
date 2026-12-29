@@ -15,7 +15,7 @@ import { HttpServer } from '../lib/http-server.js';
 import { init } from '../lib/tree/operations/init.js';
 import { Introspection } from '../lib/tree/operations/introspection.js';
 import { Serialization } from '../lib/tree/operations/serialization.js';
-import { isProd } from './environment.js';
+import { isProd, port } from './environment.js';
 import { notify } from './ntfy.js';
 
 export let cleanup: (() => Promise<void>) | undefined;
@@ -117,7 +117,7 @@ export const app = async (): Promise<void> => {
 
   // serialization.inject(['fc604c87-a64c-5b70-8595-ae9a407cfe84', null]);
 
-  const httpServer = new HttpServer(logger, 1337);
+  const httpServer = new HttpServer(logger, port);
 
   // @ts-ignore
   const webApi = new WebApi(logger, httpServer, serialization);
