@@ -33,7 +33,7 @@ export class Rf433 extends Event<Rf433Payload> {
     if (protocol !== 1) return null;
 
     // eslint-disable-next-line no-bitwise
-    const _deviceIdentifier = _value >> bitLengthPayload;
+    const _deviceIdentifier = _value >>> bitLengthPayload;
     if (_deviceIdentifier > maxAddress) return null;
 
     // eslint-disable-next-line no-bitwise

@@ -86,6 +86,8 @@ describe('events as sent by the firmware', () => {
   test('rf433 ignores other protocols and longer codes', () => {
     expect(ingest(new Rf433(), [0xfc, 0, 2, 2, 0x1b, 0x12, 0])).toEqual([]);
     expect(ingest(new Rf433(), [0xfc, 0, 1, 2, 0, 0, 0x10])).toEqual([]);
+    // the highest bit is set, which makes it a negative number when shifted
+    expect(ingest(new Rf433(), [0xfc, 0, 1, 2, 0, 0, 0x90])).toEqual([]);
   });
 
   test('payload which is too short is ignored', () => {
@@ -93,6 +95,11 @@ describe('events as sent by the firmware', () => {
     expect(ingest(new Input(0), [0xa0, 0])).toEqual([]);
     expect(ingest(new Rf433(), [0xfc, 0, 1, 2])).toEqual([]);
   });
+});
+
+test('events cut off within id and index are ignored', () => {
+  expect(ingest(new Input(0), [0xa0])).toEqual([]);
+  expect(ingest(new Input(0), [])).toEqual([]);
 });
 
 describe('ev1527 events', () => {

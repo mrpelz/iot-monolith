@@ -132,6 +132,8 @@ export class Event<T = void> extends Property {
    * ingest event from Device instance
    */
   ingest(input: Buffer): void {
+    if (input.length < this.identifier.length) return;
+
     const [{ identifier }, eventPayload] = this._header.decodeOpenended(input);
     if (!identifier.equals(this.identifier)) return;
 
