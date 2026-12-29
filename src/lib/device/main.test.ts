@@ -12,7 +12,7 @@ import { ESPNow } from '../events/esp-now.js';
 import { Ev1527Button } from '../events/ev1527-button.js';
 import { Input } from '../events/input.js';
 import { Rf433 } from '../events/rf433.js';
-import { Logger } from '../log.js';
+import { makeLogger } from '../logging.js';
 import { Hello } from '../services/hello.js';
 import { ESPNowTransport } from '../transport/esp-now.js';
 import { Ev1527Transport } from '../transport/ev1527.js';
@@ -24,7 +24,7 @@ const VERSION = 2;
 const KEEPALIVE = 0xff;
 const HELLO = 1;
 
-const logger = new Logger();
+const logger = makeLogger([]);
 
 beforeEach(() => {
   jest.useFakeTimers();

@@ -1,4 +1,4 @@
-import { Logger } from '../lib/log.js';
+import { makeLogger } from '../lib/logging.js';
 import { Transport } from '../lib/transport/main.js';
 
 /**
@@ -9,7 +9,7 @@ export class TestTransport extends Transport {
   readonly sent: Buffer[] = [];
 
   constructor() {
-    super(new Logger());
+    super(makeLogger([]));
 
     this._isConnected.set(true);
   }

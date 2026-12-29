@@ -1,13 +1,10 @@
 import { UDPDevice } from '../device/udp.js';
-import { DevOutput, Logger } from '../log.js';
 import { Bme280 } from '../services/bme280.js';
 import { Ccs811 } from '../services/ccs811.js';
 import { Mcp9808 } from '../services/mcp9808.js';
 import { Sgp30 } from '../services/sgp30.js';
 import { Tsl2561 } from '../services/tsl2561.js';
-
-const logger = new Logger();
-logger.addOutput(new DevOutput(6));
+import { logger } from './main.js';
 
 const device = new UDPDevice(
   logger,
@@ -25,7 +22,7 @@ device.isOnline.observe(async (online, observer) => {
   const response = await mcp9808.request();
   if (response === null) return;
 
-  const log = logger.getInput({
+  const log = logger.child({
     head: 'mcp9808',
   });
 
@@ -41,7 +38,7 @@ device.isOnline.observe(async (online, observer) => {
   const response = await bme280.request();
   if (response === null) return;
 
-  const log = logger.getInput({
+  const log = logger.child({
     head: 'bme280',
   });
 
@@ -59,7 +56,7 @@ device.isOnline.observe(async (online, observer) => {
   const response = await tsl2561.request();
   if (response === null) return;
 
-  const log = logger.getInput({
+  const log = logger.child({
     head: 'tsl2561',
   });
 
@@ -75,7 +72,7 @@ device.isOnline.observe(async (online, observer) => {
   const response = await sgp30.request({ humidity: 30, temperature: 25 });
   if (response === null) return;
 
-  const log = logger.getInput({
+  const log = logger.child({
     head: 'sgp30',
   });
 
@@ -94,7 +91,7 @@ device.isOnline.observe(async (online, observer) => {
   const response = await ccs811.request({ humidity: 30, temperature: 25 });
   if (response === null) return;
 
-  const log = logger.getInput({
+  const log = logger.child({
     head: 'ccs811',
   });
 

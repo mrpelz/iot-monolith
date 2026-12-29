@@ -4,7 +4,7 @@ import { epochs } from '@mrpelz/modifiable-date';
 import { ReadOnlyProxyObservable } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { TCPClient } from '../../../lib/tcp-client.js';
 import { bareDevice } from '../../../lib/tree/devices/bare-device.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
@@ -41,7 +41,7 @@ import {
 } from '../../../lib/whirlpool/washer.js';
 import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { notify } from '../../ntfy.js';
 import { ev1527Transport, rfBridge } from '../../tree/bridges.js';
 import { automatedInputLogic } from '../../util.js';
@@ -261,10 +261,10 @@ const $init: InitFunction = (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   if (context.connect || WASHER_DRYER_DEBUG_CONNECT) {

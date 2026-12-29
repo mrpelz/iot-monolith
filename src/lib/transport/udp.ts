@@ -9,7 +9,7 @@ import { ReadOnlyObservable } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 import { MappedStruct, UInt8 } from '@mrpelz/struct';
 
-import { callstack, Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { Transport } from './main.js';
 
 const { lookup } = promises;
@@ -62,7 +62,7 @@ const sequenceHeaderIncoming = new MappedStruct({
 
 export class UDPTransport extends Transport {
   private readonly _keepAlive: number;
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private _messageIncomingSequence = 0;
 
   private readonly _messageOutgoingSequence = new RollingNumber(
@@ -94,7 +94,7 @@ export class UDPTransport extends Transport {
     this._repeat = repeat;
     this._sequenceHandling = sequenceHandling;
 
-    this._log = logger.getInput({
+    this._log = logger.child({
       head: `${this.constructor.name} "${this.host}:${this.port}"`,
     });
 
@@ -210,7 +210,7 @@ export class UDPTransport extends Transport {
       } catch (_error) {
         const error = new Error('cannot resolve hostname', { cause: _error });
 
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
 
         return null;
       }
@@ -231,9 +231,8 @@ export class UDPTransport extends Transport {
       socket.connect(this.port, address);
     })().catch((error) => {
       this._log.error(
-        () =>
-          `error connecting socket (hostname "${this.host}", address: ${address}): ${error.message}`,
-        callstack(error),
+        error,
+        `error connecting socket (hostname "${this.host}", address: ${address}): ${error.message}`,
       );
       this._nukeSocket();
     });
@@ -273,7 +272,7 @@ export class UDPTransport extends Transport {
     }
 
     if (!this._isConnected.value) {
-      this._log.error(() => 'socket is not connected!', callstack());
+      this._log.error(new Error('socket is not connected!'));
     }
 
     this._log.debug(() => `send ${payload.length} byte payload`);

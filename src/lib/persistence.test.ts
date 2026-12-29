@@ -5,11 +5,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 import { Observable } from '@mrpelz/observable';
 
-import { Logger } from './log.js';
+import { makeLogger } from './logging.js';
 import { Persistence } from './persistence.js';
 import { Schedule } from './schedule.js';
 
-const logger = new Logger();
+const logger = makeLogger([]);
 
 let directory: string;
 let file: string;

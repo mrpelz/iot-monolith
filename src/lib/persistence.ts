@@ -7,14 +7,14 @@ const { dirname } = nodePath;
 import { jsonParseGuarded } from '@mrpelz/misc-utils/data';
 import { AnyWritableObservable, Observer } from '@mrpelz/observable';
 
-import { callstack, Input, Logger } from './log.js';
+import { Logger } from './logging.js';
 import { Schedule } from './schedule.js';
 
 export class Persistence {
   /** the file must not be overwritten before */
   private _isRestored = false;
 
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _observables = new Map<
     string,
     AnyWritableObservable<unknown>
@@ -26,7 +26,7 @@ export class Persistence {
   constructor(path: string, schedule: Schedule, logger: Logger) {
     this._path = path;
 
-    this._log = logger.getInput({
+    this._log = logger.child({
       head: `${this.constructor.name} "${path}"`,
     });
 
@@ -74,7 +74,7 @@ export class Persistence {
       } catch (_error) {
         const error = new Error('cannot gather values', { cause: _error });
 
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
 
         return null;
       }
@@ -91,7 +91,7 @@ export class Persistence {
           cause: _error,
         });
 
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
 
         return null;
       }
@@ -108,7 +108,7 @@ export class Persistence {
         cause: _error,
       });
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
     }
   }
 
@@ -122,7 +122,7 @@ export class Persistence {
           cause: _error,
         });
 
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
 
         return null;
       }
@@ -135,7 +135,7 @@ export class Persistence {
     const restoreValues =
       jsonParseGuarded<Record<string, unknown>>(restorePayload);
     if (restoreValues instanceof Error) {
-      this._log.error(() => restoreValues.message, callstack(restoreValues));
+      this._log.error(restoreValues);
 
       return;
     }

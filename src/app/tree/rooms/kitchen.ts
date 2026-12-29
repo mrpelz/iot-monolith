@@ -1,4 +1,4 @@
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
 import { h801Ng } from '../../../lib/tree/devices/h801.js';
 import { shellyi3 } from '../../../lib/tree/devices/shelly-i3.js';
@@ -14,7 +14,7 @@ import {
 } from '../../../lib/tree/properties/actuators.js';
 import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
 import { trackedRoom } from '../floorplan-tracker.js';
 
@@ -123,10 +123,10 @@ const $init: InitFunction = async (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   const kitchenAdjecentsLightsOffKitchenBrightOn = (cause: string) => {

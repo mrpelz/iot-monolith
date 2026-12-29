@@ -2,7 +2,7 @@ import { safeAsync } from '@mrpelz/misc-utils/async';
 import { epochs, ModifiableDate, Unit } from '@mrpelz/modifiable-date';
 
 import { ExternalStateSettableScheduled } from '../../../lib/items/external-state.js';
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { Schedule } from '../../../lib/schedule.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
 import { shellyi3 } from '../../../lib/tree/devices/shelly-i3.js';
@@ -22,7 +22,7 @@ import {
 import { door } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { every5Seconds, every30Seconds } from '../../timings.js';
 import { automatedInputLogic, manualInputLogic } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
@@ -184,10 +184,10 @@ const $init: InitFunction = async (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   const kitchenAdjecentsLightsOffKitchenChillaxOn = (cause: string) => {

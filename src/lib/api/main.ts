@@ -8,7 +8,7 @@ import { stripIndent } from 'proper-tags';
 import webSocket, { WebSocketServer } from 'ws';
 
 import { HttpServer, RouteHandle } from '../http-server.js';
-import { callstack, Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import {
   InteractionUpdate,
   Serialization,
@@ -24,7 +24,7 @@ const WEBSOCKET_PING_INTERVAL = 5000;
 
 export class WebApi {
   private readonly _hierarchy: string;
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _streamCount: Observable<number>;
   private readonly _wss: WebSocketServer;
   readonly streamCount: ReadOnlyObservable<number>;
@@ -34,7 +34,7 @@ export class WebApi {
     private readonly _httpServer: HttpServer,
     private readonly _serialization: Serialization<object>,
   ) {
-    this._log = logger.getInput({ head: this.constructor.name });
+    this._log = logger.child({ head: this.constructor.name });
     this._wss = new WebSocketServer({ noServer: true });
     this._hierarchy = JSON.stringify(_serialization.tree);
 
@@ -71,9 +71,7 @@ export class WebApi {
 
   private _handleStream(ws: webSocket, request: IncomingMessage) {
     // e.g. a malformed frame, `ws` closes the connection by itself afterwards
-    ws.on('error', (error) =>
-      this._log.warning(() => error.message, callstack(error)),
-    );
+    ws.on('error', (error) => this._log.warning(error));
 
     if (!request.url) return;
 
@@ -123,7 +121,7 @@ export class WebApi {
           this._serialization.inject(payload as InteractionUpdate);
         } catch (error) {
           if (error instanceof Error) {
-            this._log.error(() => error.message, callstack(error));
+            this._log.error(error);
           }
         }
       });
@@ -153,7 +151,7 @@ export class WebApi {
     } catch (_error) {
       const error = new Error('cannot handle WebSocket', { cause: _error });
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
 
       ws.close();
     }

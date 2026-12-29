@@ -3,19 +3,16 @@ import { sleep } from '@mrpelz/misc-utils/sleep';
 import { app, cleanup } from './app/app.js';
 import { logger as globalLogger } from './app/logging.js';
 import type { TSystem as TSystem_ } from './app/tree/system.js';
-import { callstack } from './lib/log.js';
 
 export type TSystem = TSystem_;
 
 process.stdin.resume();
 
-const logger = globalLogger.getInput({
+const logger = globalLogger.child({
   head: 'root',
 });
 
-logger.info(() => ({
-  body: 'starting process',
-}));
+logger.info('starting process');
 
 const exit_ = (code: number) => {
   process.nextTick(() => {
@@ -38,7 +35,7 @@ const exit = async (code = 0) => {
   process.removeListener('SIGUSR1', exit);
   process.removeListener('SIGUSR2', exit);
 
-  await logger.info(
+  logger.info(
     () =>
       `${wasForced ? 'force-' : ''}stopping process with exit code "${code}"`,
   );
@@ -51,13 +48,7 @@ process.on('uncaughtException', async (cause) => {
 
   const error = new Error(`uncaughtException\n  ${cause.message}`, { cause });
 
-  await logger.emergency(
-    () => ({
-      body: error.message,
-      head: error.name,
-    }),
-    callstack(error),
-  );
+  logger.emergency(error);
 
   await sleep(5000);
 
@@ -74,13 +65,7 @@ process.on('unhandledRejection', async (cause) => {
     { cause },
   );
 
-  await logger.emergency(
-    () => ({
-      body: error.message,
-      head: error.name,
-    }),
-    callstack(error),
-  );
+  logger.emergency(error);
 
   await sleep(5000);
 
@@ -88,7 +73,7 @@ process.on('unhandledRejection', async (cause) => {
 });
 
 const handleSignal = async (signal: string): Promise<void> => {
-  await logger.info(() => `received signal "${signal}"`);
+  logger.info(() => `received signal "${signal}"`);
 
   exit();
 };

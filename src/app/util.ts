@@ -18,7 +18,7 @@ import {
 } from '@mrpelz/observable/state';
 import * as sunCalc from 'suncalc';
 
-import { makeCustomStringLogger } from '../lib/log.js';
+import { makeCustomStringLogger } from '../lib/logging.js';
 import { Schedule } from '../lib/schedule.js';
 import { getter } from '../lib/tree/elements/getter.js';
 import { setter } from '../lib/tree/elements/setter.js';
@@ -44,7 +44,7 @@ import {
   window,
 } from '../lib/tree/properties/sensors.js';
 import { context } from './context.js';
-import { logger, logicReasoningLevel } from './logging.js';
+import { logger } from './logging.js';
 import { persistence } from './persistence.js';
 import { epoch30Seconds, every5Seconds } from './timings.js';
 
@@ -256,10 +256,10 @@ export const automatedInputLogic = (
     const parent = introspection.getObject(object)?.mainReference?.parent;
     const p = makePathStringRetriever(introspection);
     const l = makeCustomStringLogger(
-      logger.getInput({
+      logger.child({
         head: p(parent ?? object),
       }),
-      logicReasoningLevel,
+      'logicReasoning',
     );
 
     const automationEnableManualPath = p(automationEnableManual);
@@ -529,10 +529,10 @@ export const manualInputLogic = (
     const parent = introspection.getObject(object)?.mainReference?.parent;
     const p = makePathStringRetriever(introspection);
     const l = makeCustomStringLogger(
-      logger.getInput({
+      logger.child({
         head: p(parent ?? object),
       }),
-      logicReasoningLevel,
+      'logicReasoning',
     );
 
     for (const input of inputs) {

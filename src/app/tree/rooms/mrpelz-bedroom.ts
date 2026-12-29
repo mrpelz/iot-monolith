@@ -1,6 +1,6 @@
 import { EnumState } from '@mrpelz/observable/state';
 
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import {
   ev1527ButtonWP07,
   ev1527ButtonX1,
@@ -31,7 +31,7 @@ import {
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
 import { trackedRoom } from '../floorplan-tracker.js';
 
@@ -433,10 +433,10 @@ const $init: InitFunction = (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   const offOrElse = (cause: string, fn: (cause: string) => void) => () => {

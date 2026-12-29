@@ -4,7 +4,7 @@ import { NullState } from '@mrpelz/observable/state';
 import { stripIndent } from 'proper-tags';
 
 import { HttpServer } from './http-server.js';
-import { callstack, Logger } from './log.js';
+import { Logger } from './logging.js';
 import { isValueType } from './tree/main.js';
 import {
   InteractionType,
@@ -19,7 +19,7 @@ export const httpHooks = (
   httpServer: HttpServer,
   serialization: Serialization<object>,
 ): void => {
-  const log = logger.getInput({ head: 'httpHooks' });
+  const log = logger.child({ head: 'httpHooks' });
 
   httpServer.route(PATH_HOOKS, async ({ request, response, url, utils }) => {
     response.setHeader('content-type', 'text/plain;charset=utf-8');
@@ -100,8 +100,8 @@ export const httpHooks = (
 
       if (result instanceof Error) {
         log.error(
-          () => `write to interaction "${id}": provided value non-parsable`,
-          callstack(result),
+          result,
+          `write to interaction "${id}": provided value non-parsable`,
         );
 
         utils.badRequest(

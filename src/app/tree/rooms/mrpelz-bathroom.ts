@@ -7,7 +7,7 @@ import {
   BooleanStateGroup,
 } from '@mrpelz/observable/state';
 
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { ev1527ButtonX1 } from '../../../lib/tree/devices/ev1527-button.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
 import { h801Ng } from '../../../lib/tree/devices/h801.js';
@@ -36,7 +36,7 @@ import {
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { persistence } from '../../persistence.js';
 import { epoch30Seconds } from '../../timings.js';
 import {
@@ -277,10 +277,10 @@ export const logic = {
       const parent = introspection.getObject(object)?.mainReference?.parent;
       const p = makePathStringRetriever(introspection);
       const l = makeCustomStringLogger(
-        logger.getInput({
+        logger.child({
           head: p(parent ?? object),
         }),
-        logicReasoningLevel,
+        'logicReasoning',
       );
 
       const automationEnableManualPath = p(automationEnableManual);
@@ -522,10 +522,10 @@ const $init: InitFunction = async (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   mirrorHeatingButton.state.up(() =>

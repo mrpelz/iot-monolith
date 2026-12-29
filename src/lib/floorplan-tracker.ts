@@ -5,7 +5,7 @@ import {
 } from '@mrpelz/observable';
 import { WebSocket } from 'ws';
 
-import { Input, Logger } from './log.js';
+import { Logger } from './logging.js';
 
 export type FloorplanTrackerOptions = {
   logger: Logger;
@@ -185,7 +185,7 @@ const sameJson = (a: unknown, b: unknown): boolean =>
 export class FloorplanTracker {
   private readonly _connected = new Observable<boolean>(false);
   private readonly _groups = new Set<Group>();
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _people = new Observable<TrackedPerson[] | null>(null);
   private _reconnectMs: number;
   private _reconnectTimer: NodeJS.Timeout | null = null;
@@ -203,7 +203,7 @@ export class FloorplanTracker {
 
   constructor(private readonly _options: FloorplanTrackerOptions) {
     this._reconnectMs = _options.minReconnectMs ?? 1000;
-    this._log = _options.logger.getInput({ head: 'FloorplanTracker' });
+    this._log = _options.logger.child({ head: 'FloorplanTracker' });
   }
 
   private _apply(message: Record<string, unknown>): void {
@@ -253,12 +253,12 @@ export class FloorplanTracker {
         return;
       }
       if (message.ok === false && message.error) {
-        this._log.error(() => `tracker: ${String(message.error)}`, undefined);
+        this._log.error(() => `tracker: ${String(message.error)}`);
       }
       if (message.type === 'automation') this._apply(message);
     });
     socket.on('error', (error) =>
-      this._log.error(() => `connection error: ${error.message}`, error.stack),
+      this._log.error(error, `connection error: ${error.message}`),
     );
     socket.on('close', () => {
       if (this._socket !== socket) return;
@@ -319,7 +319,6 @@ export class FloorplanTracker {
       this._log.warning(
         () =>
           `no message for ${this._options.silenceMs ?? 15_000} ms: reconnecting`,
-        undefined,
       );
       this._socket?.terminate();
     }, this._options.silenceMs ?? 15_000);

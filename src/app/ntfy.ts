@@ -9,7 +9,7 @@ const NTFY_BASE_URL = 'https://ntfy.i.wurstsalat.cloud';
 
 const fetchCookie = makeFetchCookie(fetch);
 
-const log = logger.getInput({ head: 'ntfy' });
+const log = logger.child({ head: 'ntfy' });
 
 export const notify = async (
   title: string,
@@ -31,10 +31,8 @@ export const notify = async (
 
   if (error) {
     log.error(
-      () => ({
-        body: `error calling ntfy @ "${NTFY_BASE_URL}" with topic "${topic}": ${error.message}`,
-      }),
-      error.stack,
+      error,
+      `error calling ntfy @ "${NTFY_BASE_URL}" with topic "${topic}": ${error.message}`,
     );
 
     return undefined;

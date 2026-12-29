@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 
 import { TestTransport } from '../../testing/transport.js';
 import { Device, Service } from '../device/main.js';
-import { Logger } from '../log.js';
+import { makeLogger } from '../logging.js';
 import { Bme280 } from './bme280.js';
 import { Ccs811 } from './ccs811.js';
 import { Indicator, IndicatorMode } from './indicator.js';
@@ -54,7 +54,7 @@ const request = async <T, S>(
   answer = Buffer.alloc(0),
 ) => {
   const transport = new TestTransport();
-  new Device(new Logger(), transport, null, false).addService(service);
+  new Device(makeLogger([]), transport, null, false).addService(service);
 
   const result = service.request(data, undefined, false, true);
 

@@ -1,7 +1,7 @@
 import { epochs } from '@mrpelz/modifiable-date';
 import { Observable, ReadOnlyObservable } from '@mrpelz/observable';
 
-import { callstack, Input, Logger } from './log.js';
+import { Logger } from './logging.js';
 
 export type ScheduleEpochPair = [Schedule, number];
 
@@ -22,7 +22,7 @@ const MAX_TIMEOUT = 2_147_483_647;
 const ERROR_HOLDOFF_TIMEOUT = epochs.minute;
 
 export class Schedule {
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _nextExecution = new Observable<Date | null>(null);
   private readonly _nextExecutionProvider: NextExecutionProvider;
   private readonly _once: boolean;
@@ -38,7 +38,7 @@ export class Schedule {
     start = true,
     once = false,
   ) {
-    this._log = logger.getInput({ head: this.constructor.name });
+    this._log = logger.child({ head: this.constructor.name });
     this._nextExecutionProvider = nextExecutionProvider;
     this._once = once;
 
@@ -56,7 +56,7 @@ export class Schedule {
     } catch (_error) {
       const error = new Error('task error', { cause: _error });
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
     }
   }
 
@@ -69,9 +69,9 @@ export class Schedule {
     const now = Date.now();
 
     if (!nextExecution || nextExecution.getTime() < now) {
-      this._log.notice(() => ({
-        body: 'next execution missing or not in the future, rescheduling to run again in five minutes',
-      }));
+      this._log.notice(
+        'next execution missing or not in the future, rescheduling to run again in five minutes',
+      );
 
       this._timeout = setTimeout(
         () => this._scheduleNextExecution(),

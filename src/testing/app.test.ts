@@ -397,6 +397,21 @@ describe('/hooks', () => {
   });
 });
 
+test('writes JSON to stdout, one line per message', () => {
+  const messages = app
+    .getOutput()
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+
+  expect(messages.length).toBeGreaterThan(1);
+  expect(messages[0]).toMatchObject({
+    head: 'root',
+    level: 'info',
+    msg: 'starting process',
+  });
+});
+
 describe.each(['/log', '/logic-reasoning'])('%s', (location) => {
   const getLog = (cursor = '') =>
     getJson<[string, object][]>(`${location}${cursor && `?cursor=${cursor}`}`);

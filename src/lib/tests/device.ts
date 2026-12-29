@@ -49,7 +49,7 @@ import { ESPNowTransport } from '../transport/esp-now.js';
 import { Ev1527Transport } from '../transport/ev1527.js';
 import { logger } from './main.js';
 
-const log = logger.getInput({
+const log = logger.child({
   head: 'device-test',
 });
 

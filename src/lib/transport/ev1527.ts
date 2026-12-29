@@ -2,7 +2,7 @@ import { humanPayload } from '@mrpelz/misc-utils/data';
 
 import { EVENT_IDENTIFIER } from '../device/main.js';
 import { Rf433, Rf433Payload } from '../events/rf433.js';
-import { Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { Transport } from './main.js';
 
 // PACKET FORMAT
@@ -14,12 +14,12 @@ import { Transport } from './main.js';
 // |                                         |                  |
 
 export class Ev1527Transport extends Transport {
-  private readonly _log: Input;
+  private readonly _log: Logger;
 
   constructor(logger: Logger, event: Rf433) {
     super(logger, 3, false);
 
-    this._log = logger.getInput({ head: this.constructor.name });
+    this._log = logger.child({ head: this.constructor.name });
 
     event.observable.observe((payload: Rf433Payload) =>
       this._handleMessage(payload),

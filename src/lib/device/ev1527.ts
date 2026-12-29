@@ -1,6 +1,6 @@
 import { bitRange, bytesRequiredForBitLength } from '@mrpelz/misc-utils/number';
 
-import { Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { Ev1527Transport } from '../transport/ev1527.js';
 import { Device } from './main.js';
 

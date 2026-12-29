@@ -2,7 +2,7 @@ import { ReadOnlyObservable } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 
 import { Device } from '../device/main.js';
-import { callstack, Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 
 export class TransportDevice {
   static _isValidDeviceForTransport(
@@ -25,14 +25,14 @@ export class TransportDevice {
     }
   }
 
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _transport: Transport;
 
   readonly device: Device;
   readonly isConnected: ReadOnlyObservable<boolean>;
 
   constructor(transport: Transport, device: Device, logger: Logger) {
-    this._log = logger.getInput({ head: this.constructor.name });
+    this._log = logger.child({ head: this.constructor.name });
     this._transport = transport;
     this.device = device;
     this.isConnected = transport.isConnected;
@@ -48,8 +48,7 @@ export class TransportDevice {
         this._transport.identifierLength !== identifier.length
       ) {
         this._log.error(
-          () => 'incoming message identifier has wrong length for device',
-          callstack(),
+          new Error('incoming message identifier has wrong length for device'),
         );
 
         return;

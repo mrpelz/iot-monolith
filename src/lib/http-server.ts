@@ -2,7 +2,7 @@ import { IncomingMessage, Server, ServerResponse } from 'node:http';
 
 import { stripIndents } from 'proper-tags';
 
-import { callstack, Input, Logger } from './log.js';
+import { Logger } from './logging.js';
 
 export type RouteUtils = {
   badRequest: (body?: string) => void;
@@ -102,14 +102,14 @@ export class HttpServer {
     });
   }
 
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _port: number;
   private readonly _routes = new Map<string, RouteHandler>();
 
   readonly server: Server;
 
   constructor(logger: Logger, port: number) {
-    this._log = logger.getInput({ head: this.constructor.name });
+    this._log = logger.child({ head: this.constructor.name });
     this._port = port;
 
     this.server = new Server();
@@ -156,7 +156,7 @@ export class HttpServer {
     } catch (_error) {
       const error = new Error('error handling request', { cause: _error });
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
 
       utils.internalServerError(error.message);
     }
@@ -191,7 +191,7 @@ export class HttpServer {
     if (this._routes.has(pathname)) {
       const error = new Error(`route with path "${pathname}" already set`);
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
 
       throw error;
     }

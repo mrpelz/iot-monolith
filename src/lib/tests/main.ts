@@ -1,5 +1,5 @@
-import { DevOutput, Level, Logger } from '../log.js';
+import pretty from 'pino-pretty';
 
-export const logger = new Logger();
+import { makeLogger } from '../logging.js';
 
-logger.addOutput(new DevOutput(Level.INFO));
+export const logger = makeLogger([{ level: 'info', stream: pretty() }]);

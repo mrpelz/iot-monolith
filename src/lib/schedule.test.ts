@@ -8,10 +8,10 @@ import {
 } from '@jest/globals';
 import { epochs } from '@mrpelz/modifiable-date';
 
-import { Logger } from './log.js';
+import { makeLogger } from './logging.js';
 import { Schedule } from './schedule.js';
 
-const logger = new Logger();
+const logger = makeLogger([]);
 
 const every5Seconds = () =>
   new Date(Math.floor(Date.now() / 5000) * 5000 + 5000);

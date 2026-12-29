@@ -7,7 +7,7 @@ import { ReadOnlyObservable } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 import { Timer } from '@mrpelz/observable/timer';
 
-import { callstack, Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { Transport } from './main.js';
 
 const { lookup } = promises;
@@ -38,7 +38,7 @@ export class TCPTransport extends Transport {
   private _currentLength = 0;
   private readonly _keepAlive: number;
   private readonly _lengthPreamble: number;
-  private readonly _log: Input;
+  private readonly _log: Logger;
   private readonly _messageTimer: Timer;
   private readonly _shouldBeConnected = new BooleanState(false);
   private _socket: Socket | null = null;
@@ -65,7 +65,7 @@ export class TCPTransport extends Transport {
     this._lengthPreamble = lengthPreamble;
     this.port = port;
 
-    this._log = logger.getInput({
+    this._log = logger.child({
       head: `${this.constructor.name} "${this.host}:${this.port}"`,
     });
 
@@ -181,8 +181,7 @@ export class TCPTransport extends Transport {
 
     if (this._currentLength > 5) {
       this._log.error(
-        () => `unusual large message: ${this._currentLength} bytes`,
-        callstack(),
+        new Error(`unusual large message: ${this._currentLength} bytes`),
       );
     }
 
@@ -202,7 +201,7 @@ export class TCPTransport extends Transport {
       } catch (_error) {
         const error = new Error('cannot resolve hostname', { cause: _error });
 
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
 
         return null;
       }
@@ -230,9 +229,8 @@ export class TCPTransport extends Transport {
       }
     })().catch((error) => {
       this._log.error(
-        () =>
-          `error connecting socket (hostname "${this.host}", address: ${address}): ${error.message}`,
-        callstack(error),
+        error,
+        `error connecting socket (hostname "${this.host}", address: ${address}): ${error.message}`,
       );
       this._nukeSocket();
     });
@@ -272,7 +270,7 @@ export class TCPTransport extends Transport {
     }
 
     if (!this._isConnected.value) {
-      this._log.error(() => 'socket is not connected!', callstack());
+      this._log.error(new Error('socket is not connected!'));
     }
 
     this._log.debug(() => `send ${payload.length} byte payload`);

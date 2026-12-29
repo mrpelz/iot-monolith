@@ -34,7 +34,7 @@ import { Output } from '../lib/items/output.js';
 import { OutputBinary } from '../lib/items/output-ng-binary.js';
 import { OutputDimmable } from '../lib/items/output-ng-dimmable.js';
 import { MultiValueSensor, SingleValueSensor } from '../lib/items/sensor.js';
-import { Logger } from '../lib/log.js';
+import { makeLogger } from '../lib/logging.js';
 import { Schedule } from '../lib/schedule.js';
 import { Async } from '../lib/services/async.js';
 import { Bme280 } from '../lib/services/bme280.js';
@@ -48,7 +48,7 @@ import { ESPNowTransport } from '../lib/transport/esp-now.js';
 import { Ev1527Transport } from '../lib/transport/ev1527.js';
 import { Protocol, SimulatedDevice, startDevice } from './device.js';
 
-const logger = new Logger();
+const logger = makeLogger([]);
 
 /** undoes what a test has started, last thing first */
 const cleanup: (() => Promise<void> | void)[] = [];

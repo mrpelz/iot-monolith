@@ -1,4 +1,4 @@
-import { Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { UDPTransport } from '../transport/udp.js';
 import { Device } from './main.js';
 

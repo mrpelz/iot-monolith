@@ -1,13 +1,13 @@
 import { epochs } from '@mrpelz/modifiable-date';
 
-import { makeCustomStringLogger } from '../../lib/log.js';
+import { makeCustomStringLogger } from '../../lib/logging.js';
 import { setMain } from '../../lib/tree/logic.js';
 import { Level } from '../../lib/tree/main.js';
 import { InitFunction } from '../../lib/tree/operations/init.js';
 import { makePathStringRetriever } from '../../lib/tree/operations/introspection.js';
 import { timer } from '../../lib/tree/properties/logic.js';
 import { context } from '../context.js';
-import { logger, logicReasoningLevel } from '../logging.js';
+import { logger } from '../logging.js';
 import { every5Seconds } from '../timings.js';
 import { floorplanTracker } from './floorplan-tracker.js';
 import {
@@ -118,10 +118,10 @@ export const system: Promise<{
   const $init: InitFunction = (self, introspection) => {
     const p = makePathStringRetriever(introspection);
     const l = makeCustomStringLogger(
-      logger.getInput({
+      logger.child({
         head: p(self),
       }),
-      logicReasoningLevel,
+      'logicReasoning',
     );
 
     allThings.main.setState.observe((value, _observer, changed) => {

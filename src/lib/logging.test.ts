@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { describe, expect, jest, test } from '@jest/globals';
 
 import {
@@ -7,6 +9,7 @@ import {
   makeCustomStringLogger,
   makeLogger,
   Output,
+  terminal,
 } from './logging.js';
 
 const makeOutput = (level: Level) => {
@@ -202,4 +205,19 @@ test('journald', () => {
     expect.stringMatching(/^<3>\{.*"msg":"error"\}\n$/),
     expect.stringMatching(/^<6>\{.*"msg":"reason"\}\n$/),
   ]);
+});
+
+test('terminal', () => {
+  const lines: string[] = [];
+  const stream = terminal({ write: (line) => lines.push(line) });
+  const logger = makeLogger([{ level: 'debug', stream }]);
+
+  logger.child({ head: 'test' }).warning('message');
+  logger.child({ head: 'test' }).error(new Error('failed'));
+
+  // colors depend on the terminal
+  const [first, second] = lines.map((line) => stripVTControlCharacters(line));
+  expect(first).toMatch(/^\[[\d.:]+\] WARNING: test: message\n$/);
+  expect(second).toContain('ERROR: test: failed\n');
+  expect(second).toContain('Error: failed\n');
 });

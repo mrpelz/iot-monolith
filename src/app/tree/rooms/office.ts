@@ -1,6 +1,6 @@
 import { epochs } from '@mrpelz/modifiable-date';
 
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { ev1527ButtonX4 } from '../../../lib/tree/devices/ev1527-button.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
 import { obiPlug } from '../../../lib/tree/devices/obi-plug.js';
@@ -15,7 +15,7 @@ import { outputGrouping } from '../../../lib/tree/properties/actuators.js';
 import { timer } from '../../../lib/tree/properties/logic.js';
 import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
 import { trackedRoom } from '../floorplan-tracker.js';
 import { properties as livingRoomProperties } from './living-room.js';
@@ -83,10 +83,10 @@ const $init: InitFunction = async (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   const kitchenAdjecentsLightsOffKitchenBrightOn = (cause: string) => {

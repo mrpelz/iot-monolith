@@ -2,36 +2,63 @@ import { stripIndents } from 'proper-tags';
 
 import { RouteHandler } from '../lib/http-server.js';
 import {
-  CustomLevel,
-  DevOutput,
-  JournaldOutput,
+  journald,
   Level,
-  Logger,
-  LogWithLevelAndDate,
-  VirtualOutput,
-  // TelegramOutput,
-} from '../lib/log.js';
-import { isProd, logLevel } from './environment.js';
+  LogEntry,
+  LogMemory,
+  makeLogger,
+  syslogLevels,
+  terminal,
+} from '../lib/logging.js';
+import { isJournald, isProd, logLevel, stdoutPrettify } from './environment.js';
 
-export const logger = new Logger();
+const MAX_ENTRIES = 5000;
 
-const primaryOutput = isProd
-  ? new JournaldOutput(logLevel ?? Level.NOTICE)
-  : new DevOutput(logLevel ?? Level.INFO);
+const { stdout } = process;
 
-export const virtualOutput = new VirtualOutput(Level.NOTICE, 5000);
+/** `LOG_LEVEL` is a number from 0 (emergency) to 7 (debug) */
+const levels: Level[] = [
+  'emergency',
+  'alert',
+  'critical',
+  'error',
+  'warning',
+  'notice',
+  'info',
+  'debug',
+];
+
+const primaryStream = (() => {
+  if (stdoutPrettify ?? stdout.isTTY) return terminal(stdout);
+  if (isJournald) return journald(stdout);
+
+  return stdout;
+})();
+
+export const memory = new LogMemory(MAX_ENTRIES);
+export const logicReasoningMemory = new LogMemory(MAX_ENTRIES);
+
+export const logger = makeLogger([
+  {
+    level:
+      levels[logLevel ?? syslogLevels[isProd ? 'notice' : 'info']] ?? 'debug',
+    stream: primaryStream,
+  },
+  { level: 'notice', stream: memory },
+  { level: 'logicReasoning', stream: logicReasoningMemory },
+]);
 
 export const httpLogHandler =
-  (output: VirtualOutput): RouteHandler =>
+  (output: LogMemory): RouteHandler =>
   ({ response, url, utils }) => {
     if (utils.constrainMethod('GET')) return;
 
     const cursor = url.searchParams.get('cursor');
 
-    let logs: [string, LogWithLevelAndDate][] = [];
+    let logs: [string, LogEntry][] = [];
 
     try {
-      logs = cursor ? output.getLogsAfterId(cursor) : output.logs;
+      logs = output.getEntries(cursor ?? undefined);
     } catch (error) {
       utils.internalServerError(stripIndents`
         Error retrieving logs: ${error}
@@ -56,16 +83,3 @@ export const httpLogHandler =
       ),
     );
   };
-
-export const logicReasoningLevel = new CustomLevel(Level.INFO);
-export const logicReasoningOutput = new VirtualOutput(
-  logicReasoningLevel,
-  5000,
-);
-
-// const telegramLogOutput = new TelegramOutput(logLevel);
-
-logger.addOutput(primaryOutput);
-logger.addOutput(virtualOutput);
-logger.addOutput(logicReasoningOutput);
-// logger.addOutput(telegramLogOutput);

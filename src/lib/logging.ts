@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { DestinationStream, multistream, pino } from 'pino';
+import pretty from 'pino-pretty';
 
 /**
  * All levels, with the numbers pino compares them by: an output gets a message
@@ -51,7 +52,7 @@ type LogMethod = {
 /** a logger of pino, reduced to what is meant to be used here */
 export type Logger = Record<Level, LogMethod> & {
   /** `head` says who is writing */
-  child: (bindings: { head: string }) => Logger;
+  child: (bindings: { head: string | undefined }) => Logger;
 };
 
 export type Output = {
@@ -157,6 +158,29 @@ export const journald = (stream: DestinationStream): DestinationStream => ({
     stream.write(`<${syslogLevels[level]}>${line}`);
   },
 });
+
+/** Output for a terminal: colorful, with one line each instead of JSON. */
+export const terminal = (stream: DestinationStream): DestinationStream => {
+  const format = pretty.prettyFactory({
+    customColors: {
+      alert: 'bgRed',
+      critical: 'bgRed',
+      debug: 'blue',
+      emergency: 'bgRed',
+      error: 'red',
+      info: 'green',
+      // pino-pretty looks for it in lower case
+      logicreasoning: 'magenta',
+      notice: 'cyan',
+      warning: 'yellow',
+    },
+    customLevels: levels,
+    ignore: 'head,hostname,pid',
+    messageFormat: '{head}: {msg}',
+  });
+
+  return { write: (line) => stream.write(format(line)) };
+};
 
 /** for those who write a lot of strings with the same level */
 export const makeCustomStringLogger =

@@ -1,4 +1,4 @@
-import { Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { ESPNowTransport } from '../transport/esp-now.js';
 import { Device } from './main.js';
 

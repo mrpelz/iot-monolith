@@ -22,7 +22,7 @@ import {
   UInt8,
 } from '@mrpelz/struct';
 
-import { callstack, Input, Logger } from '../log.js';
+import { Logger } from '../logging.js';
 import { Transport, TransportDevice } from '../transport/main.js';
 import { TCPTransport } from '../transport/tcp.js';
 import { UDPTransport } from '../transport/udp.js';
@@ -210,7 +210,7 @@ export class Device<T extends Transport = Transport> {
   private readonly _keepalive?: Service<void, void>;
   private _keepaliveMissedPackets = 0;
   private readonly _keepaliveTolerateMissedPackets: number = 0;
-  private readonly _log: Input;
+  private readonly _log: Logger;
 
   private readonly _requestIdentifier = new RollingNumber(
     ...NUMBER_RANGES.uint[1],
@@ -236,7 +236,7 @@ export class Device<T extends Transport = Transport> {
     this.transport = transport;
     this.identifier = identifier;
 
-    this._log = logger.getInput({
+    this._log = logger.child({
       head: [
         this.constructor.name,
         this.transport.constructor.name,
@@ -314,9 +314,9 @@ export class Device<T extends Transport = Transport> {
       }
 
       this._log.warning(
-        () =>
+        new Error(
           `missed more keepalive responses (${this._keepaliveMissedPackets}) than tolerated (${this._keepaliveTolerateMissedPackets})`,
-        callstack(),
+        ),
       );
 
       this._keepaliveMissedPackets = 0;
@@ -396,7 +396,7 @@ export class Device<T extends Transport = Transport> {
       const error = new Error('device is not online');
 
       if (!suppressErrors) {
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
       }
 
       return Promise.reject(error);
@@ -422,7 +422,7 @@ export class Device<T extends Transport = Transport> {
       );
 
       if (!suppressErrors) {
-        this._log.error(() => error.message, callstack(error));
+        this._log.error(error);
       }
 
       return Promise.reject(error);
@@ -469,7 +469,7 @@ export class Device<T extends Transport = Transport> {
         if (suppressErrors) {
           resolve(emptyBuffer);
         } else {
-          this._log.error(() => error.message, callstack(error));
+          this._log.error(error);
           reject(error);
         }
       };
@@ -491,7 +491,7 @@ export class Device<T extends Transport = Transport> {
     } catch (_error) {
       const error = new Error('cannot trigger reset', { cause: _error });
 
-      this._log.error(() => error.message, callstack(error));
+      this._log.error(error);
     }
   }
 }

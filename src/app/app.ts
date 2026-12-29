@@ -24,19 +24,14 @@ export const app = async (): Promise<void> => {
   collectDefaultMetrics();
 
   const { version } = await import('./environment.js');
-  const {
-    httpLogHandler,
-    logger,
-    logicReasoningLevel,
-    logicReasoningOutput,
-    virtualOutput,
-  } = await import('./logging.js');
+  const { httpLogHandler, logger, logicReasoningMemory, memory } =
+    await import('./logging.js');
   const { persistence } = await import('./persistence.js');
 
   const { system: _system } = await import('./tree/system.js');
 
-  const log = logger.getInput({ head: 'app' });
-  log.log(logicReasoningLevel, () => 'logicReasoning log beginning');
+  const log = logger.child({ head: 'app' });
+  log.logicReasoning('logicReasoning log beginning');
 
   const system = await _system;
 
@@ -132,8 +127,8 @@ export const app = async (): Promise<void> => {
 
   httpServer.listen();
 
-  httpServer.route('/log', httpLogHandler(virtualOutput));
-  httpServer.route('/logic-reasoning', httpLogHandler(logicReasoningOutput));
+  httpServer.route('/log', httpLogHandler(memory));
+  httpServer.route('/logic-reasoning', httpLogHandler(logicReasoningMemory));
 
   httpServer.route('/metrics', async ({ response, utils }) => {
     if (utils.constrainMethod('GET')) return;

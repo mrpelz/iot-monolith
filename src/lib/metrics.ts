@@ -1,7 +1,7 @@
 import { AnyObservable } from '@mrpelz/observable';
 import { Gauge } from 'prom-client';
 
-import { Input, Logger } from './log.js';
+import { Logger } from './logging.js';
 import { Introspection } from './tree/operations/introspection.js';
 
 const METRIC_NAME_PREFIX = 'iot_';
@@ -49,10 +49,10 @@ export class Metrics {
   }
 
   private readonly _gauges = new Map<string, Gauge>();
-  private readonly _log: Input;
+  private readonly _log: Logger;
 
   constructor(logger: Logger) {
-    this._log = logger.getInput({
+    this._log = logger.child({
       head: this.constructor.name,
     });
   }
@@ -95,7 +95,7 @@ export class Metrics {
       gauge.set(labels_, Metrics._cleanValue(value.value));
     } catch (error) {
       if (error instanceof Error) {
-        this._log.error(() => error.message, error.stack);
+        this._log.error(error);
       }
     }
   }

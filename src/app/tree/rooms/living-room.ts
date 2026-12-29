@@ -10,7 +10,7 @@ import {
   ExternalStateSettable,
   ExternalStateSettableScheduled,
 } from '../../../lib/items/external-state.js';
-import { makeCustomStringLogger } from '../../../lib/log.js';
+import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { DelimitedStream, TCPClient } from '../../../lib/tcp-client.js';
 import { ev1527ButtonX4 } from '../../../lib/tree/devices/ev1527-button.js';
 import { h801Ng } from '../../../lib/tree/devices/h801.js';
@@ -40,7 +40,7 @@ import {
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { pjlinkPassword } from '../../environment.js';
-import { logger, logicReasoningLevel } from '../../logging.js';
+import { logger } from '../../logging.js';
 import { every5Seconds, every30Seconds } from '../../timings.js';
 import { overriddenLed, sunlightLeds } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
@@ -302,10 +302,10 @@ const $init: InitFunction = async (room, introspection) => {
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
-    logger.getInput({
+    logger.child({
       head: p(room),
     }),
-    logicReasoningLevel,
+    'logicReasoning',
   );
 
   if (context.connect || AVR_DEBUG_CONNECT) {
