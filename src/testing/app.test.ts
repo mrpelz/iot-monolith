@@ -194,11 +194,12 @@ describe('/metrics', () => {
     }
   });
 
-  // both are given to the same metric with the same labels, the elevation wins
-  test.failing('contains the azimuth of the sun', async () => {
+  test('contains elevation and azimuth of the sun', async () => {
     const lines = await getMetrics();
 
-    expect(lines.some((line) => line.startsWith('iot_sunazimuth{'))).toBe(true);
+    for (const name of ['iot_sunelevation{', 'iot_sunazimuth{']) {
+      expect(lines.filter((line) => line.startsWith(name))).toHaveLength(1);
+    }
   });
 });
 

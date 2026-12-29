@@ -86,7 +86,7 @@ export const sunElevation = (schedule: Schedule) => {
     if (!labels) return;
 
     metrics.addMetric(
-      $,
+      'sunAzimuth',
       readOnlyAzimuth,
       {
         unit: 'degrees',
