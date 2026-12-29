@@ -63,8 +63,8 @@
     "ws": "8.23.4"
   },
   "devDependencies": {
-    "@mrpelz/boilerplate-common": "16.5.4",
-    "@mrpelz/boilerplate-node": "16.5.4",
+    "@mrpelz/boilerplate-common": "16.5.5",
+    "@mrpelz/boilerplate-node": "16.5.5",
     "@types/suncalc": "1.9.2",
     "@types/ws": "8.18.2"
   },

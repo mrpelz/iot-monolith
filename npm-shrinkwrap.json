@@ -22,8 +22,8 @@
         "ws": "8.23.4"
       },
       "devDependencies": {
-        "@mrpelz/boilerplate-common": "16.5.4",
-        "@mrpelz/boilerplate-node": "16.5.4",
+        "@mrpelz/boilerplate-common": "16.5.5",
+        "@mrpelz/boilerplate-node": "16.5.5",
         "@types/suncalc": "1.9.2",
         "@types/ws": "8.18.2"
       }
@@ -1916,9 +1916,9 @@
       "license": "MIT"
     },
     "node_modules/@mrpelz/boilerplate-common": {
-      "version": "16.5.4",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-common/-/@mrpelz/boilerplate-common-16.5.4.tgz",
-      "integrity": "sha1-xOfK76rbkfPIwtlcDZx9+gfl4Jk=",
+      "version": "16.5.5",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-common/-/@mrpelz/boilerplate-common-16.5.5.tgz",
+      "integrity": "sha1-JGOq9+FE4tBEFV9lIP1WKCqO9Q0=",
       "dev": true,
       "dependencies": {
         "@commitlint/cli": "21.3.0",
@@ -2148,9 +2148,9 @@
       }
     },
     "node_modules/@mrpelz/boilerplate-node": {
-      "version": "16.5.4",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-node/-/@mrpelz/boilerplate-node-16.5.4.tgz",
-      "integrity": "sha1-oRqSt9XT7mzCWNxP02RfaetYGv0=",
+      "version": "16.5.5",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-node/-/@mrpelz/boilerplate-node-16.5.5.tgz",
+      "integrity": "sha1-+M9aGM2f+QKidRU7w4OUlT0tUNk=",
       "dev": true,
       "dependencies": {
         "@mrpelz/boilerplate-common": "*",
