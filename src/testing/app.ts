@@ -1,0 +1,67 @@
+/* eslint-disable @typescript-eslint/naming-convention */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+
+const MAIN = fileURLToPath(new URL('../../dist/main.js', import.meta.url));
+
+const getFreePort = async () => {
+  const server = createServer().listen(0);
+  await once(server, 'listening');
+
+  const address = server.address();
+  server.close();
+
+  if (!address || typeof address === 'string') throw new Error('no free port');
+
+  return address.port;
+};
+
+export type App = {
+  /** everything written to stdout so far */
+  getOutput: () => string;
+  /** resolves with the exit code */
+  stop: () => Promise<number | null>;
+  /** e.g. `http://localhost:12345` */
+  url: string;
+};
+
+/**
+ * Starts the built application (`dist`) as a process of its own.
+ *
+ * The environment is spelled out on purpose and nothing is inherited: with
+ * `CONNECT` from an `.env.local`, tests would switch real devices.
+ */
+export const startApp = async (persistencePath: string): Promise<App> => {
+  const port = await getFreePort();
+
+  const app = spawn(process.execPath, ['--use_strict', MAIN], {
+    env: { PERSISTENCE_PATH: persistencePath, PORT: String(port) },
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+
+  const exit = once(app, 'exit').then(([code]) => code as number | null);
+
+  let output = '';
+
+  // `/health` is available earlier, before persisted values are restored
+  await new Promise<void>((resolve, reject) => {
+    app.stdout.on('data', (data) => {
+      output += data;
+      if (output.includes('started up successfully')) resolve();
+    });
+
+    exit.then(() => reject(new Error(`did not start up:\n${output}`)));
+  });
+
+  return {
+    getOutput: () => output,
+    stop: () => {
+      app.kill('SIGTERM');
+
+      return exit;
+    },
+    url: `http://localhost:${port}`,
+  };
+};

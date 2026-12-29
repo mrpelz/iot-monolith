@@ -1,0 +1,382 @@
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import { RawData, WebSocket } from 'ws';
+
+import { WEB_API_UUID } from '../lib/api/main.js';
+import {
+  InteractionReference,
+  isInteractionReference,
+} from '../lib/tree/operations/serialization.js';
+import { App, startApp } from './app.js';
+
+type Setter = {
+  $isNullable?: boolean;
+  $path?: string[];
+  setState: InteractionReference;
+  state: InteractionReference;
+};
+
+let app: App;
+let directory: string;
+
+let hierarchy: object;
+/** switches an automation on and off, so no device is needed for it */
+let setterBoolean: Setter;
+let setterNullable: Setter;
+
+const request = (location: string, init?: RequestInit) =>
+  fetch(`${app.url}${location}`, {
+    signal: AbortSignal.timeout(2000),
+    ...init,
+  });
+
+const getStatus = async (location: string, init?: RequestInit) => {
+  const { status } = await request(location, init);
+
+  return status;
+};
+
+const getJson = async <T>(location: string): Promise<T> => {
+  const response = await request(location);
+
+  return response.json() as Promise<T>;
+};
+
+const getMetrics = async () => {
+  const response = await request('/metrics');
+  const text = await response.text();
+
+  return text.split('\n');
+};
+
+const getValues = () => getJson<Record<string, unknown>>('/api/values');
+
+const getValue = async (reference: string) => {
+  const { [reference]: value } = await getValues();
+
+  return value;
+};
+
+const readHook = ({ reference }: InteractionReference) =>
+  getJson(`/hooks?id=${reference}`);
+
+const writeHook = ({ reference }: InteractionReference, value: unknown) =>
+  getStatus(`/hooks?id=${reference}`, {
+    body: JSON.stringify(value),
+    method: 'POST',
+  });
+
+/** all objects in the hierarchy, on every level */
+const flatten = (object: object): object[] => [
+  object,
+  ...Object.values(object).flatMap((value) =>
+    typeof value === 'object' && value !== null ? flatten(value) : [],
+  ),
+];
+
+/** connects to the stream and collects what it sends */
+const openStream = async () => {
+  const messages: string[] = [];
+
+  const socket = new WebSocket(`${app.url}/api/stream`);
+  socket.on('message', (data) => messages.push(data.toString()));
+
+  await new Promise((resolve, reject) => {
+    socket.on('open', resolve);
+    socket.on('error', reject);
+  });
+
+  /** resolves once the application has handled everything sent before */
+  const settle = () =>
+    new Promise<void>((resolve) => {
+      const listener = (data: RawData) => {
+        if (data.toString() !== WEB_API_UUID) return;
+
+        socket.off('message', listener);
+        resolve();
+      };
+
+      socket.on('message', listener);
+      socket.send(WEB_API_UUID);
+    });
+
+  const close = async () => {
+    socket.close();
+    await once(socket, 'close');
+  };
+
+  return { close, messages, settle, socket };
+};
+
+beforeAll(async () => {
+  directory = await mkdtemp(path.join(tmpdir(), 'iot-monolith-'));
+  app = await startApp(path.join(directory, 'persistence.json'));
+
+  hierarchy = await getJson('/api/hierarchy');
+
+  const setters = flatten(hierarchy).filter(
+    (object) => '$' in object && object.$ === 'setter',
+  ) as Setter[];
+
+  const boolean = setters.find(({ $path }) => $path?.at(-1) === 'permanent');
+  const nullable = setters.find(({ $isNullable }) => $isNullable);
+  if (!boolean || !nullable) throw new Error('no setters to test with');
+
+  setterBoolean = boolean;
+  setterNullable = nullable;
+}, 30_000);
+
+afterAll(async () => {
+  await app?.stop();
+  await rm(directory, { recursive: true });
+});
+
+describe('general', () => {
+  test('/health', async () => {
+    const response = await request('/health');
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('ok\n');
+  });
+
+  test('/version', async () => {
+    const response = await request('/version');
+
+    expect(await response.text()).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  test('unknown paths and methods', async () => {
+    expect(await getStatus('/nope')).toBe(404);
+    expect(await getStatus('/health', { method: 'POST' })).toBe(405);
+  });
+
+  test('trailing slashes are ignored', async () => {
+    expect(await getStatus('/health/')).toBe(200);
+  });
+});
+
+describe('/metrics', () => {
+  test('can be read by Prometheus', async () => {
+    const response = await request('/metrics');
+
+    expect(response.headers.get('content-type')).toContain('text/plain');
+    expect(await response.text()).toContain(
+      '# TYPE iot_webapi_streamcount gauge',
+    );
+  });
+
+  test('labels say where in the hierarchy a value belongs to', async () => {
+    const lines = await getMetrics();
+
+    const online = lines.filter((line) => line.startsWith('iot_online_set{'));
+    expect(online.length).toBeGreaterThan(0);
+
+    for (const line of online) {
+      expect(line).toMatch(/id="[-\da-f]{36}",path="[^"]+",host="[^"]+"/);
+    }
+  });
+
+  // both are given to the same metric with the same labels, the elevation wins
+  test.failing('contains the azimuth of the sun', async () => {
+    const lines = await getMetrics();
+
+    expect(lines.some((line) => line.startsWith('iot_sunazimuth{'))).toBe(true);
+  });
+});
+
+describe('/api', () => {
+  test('every value belongs to an interaction of the hierarchy', async () => {
+    const references = flatten(hierarchy)
+      .filter((object) => isInteractionReference(object))
+      .map(({ reference }) => reference);
+    const known = new Set([...references, WEB_API_UUID]);
+
+    const values = Object.keys(await getValues());
+
+    expect(values.length).toBeGreaterThan(1);
+    expect(values.filter((reference) => !known.has(reference))).toEqual([]);
+  });
+
+  test('/api/stream asks for an upgrade', async () => {
+    expect(await getStatus('/api/stream')).toBe(426);
+  });
+});
+
+describe('/api/stream', () => {
+  test('answers a ping, clients close the connection otherwise', async () => {
+    const { close, messages, settle } = await openStream();
+    await settle();
+
+    expect(messages).toContain(WEB_API_UUID);
+
+    await close();
+  });
+
+  test('sets a value and reports it to everybody', async () => {
+    const { setState, state } = setterNullable;
+    const sender = await openStream();
+    const listener = await openStream();
+
+    sender.socket.send(JSON.stringify([setState.reference, 1234]));
+    await sender.settle();
+    await listener.settle();
+
+    for (const { messages } of [sender, listener]) {
+      expect(messages).toContain(JSON.stringify([setState.reference, 1234]));
+      expect(messages).toContain(JSON.stringify([state.reference, 1234]));
+    }
+
+    expect(await getValue(state.reference)).toBe(1234);
+
+    await sender.close();
+    await listener.close();
+  });
+
+  test('sets null', async () => {
+    const { setState, state } = setterNullable;
+    await writeHook(setState, 1234);
+
+    const { close, settle, socket } = await openStream();
+    socket.send(JSON.stringify([setState.reference, null]));
+    await settle();
+
+    expect(await getValue(state.reference)).toBeNull();
+
+    await close();
+  });
+
+  test('ignores messages which make no sense', async () => {
+    const { setState, state } = setterBoolean;
+    const before = await getValue(state.reference);
+
+    const { close, settle, socket } = await openStream();
+    for (const message of [
+      '',
+      '{',
+      'null',
+      '{}',
+      JSON.stringify([setState.reference]),
+      JSON.stringify([setState.reference, 'true']),
+      JSON.stringify([state.reference, !before]),
+      JSON.stringify(['nope', true]),
+    ]) {
+      socket.send(message);
+    }
+    await settle();
+
+    expect(await getValue(state.reference)).toBe(before);
+
+    await close();
+  });
+
+  // falls to 1 with the first one leaving and stays there
+  test.failing('counts connected clients', async () => {
+    const clients = [await openStream(), await openStream()];
+    expect(await getValue(WEB_API_UUID)).toBe(2);
+
+    for (const { close } of clients) {
+      // eslint-disable-next-line no-await-in-loop
+      await close();
+    }
+    expect(await getValue(WEB_API_UUID)).toBe(0);
+  });
+});
+
+describe('/hooks', () => {
+  test('explains itself without an id', async () => {
+    const response = await request('/hooks');
+
+    expect(response.status).toBe(400);
+    expect(await response.text()).toContain('# How to Use');
+  });
+
+  test('refuses an unknown id', async () => {
+    expect(await getStatus('/hooks?id=nope')).toBe(404);
+  });
+
+  test('reads and writes a value', async () => {
+    const { setState, state } = setterBoolean;
+
+    expect(await writeHook(setState, false)).toBe(200);
+    expect(await readHook(state)).toBe(false);
+
+    expect(await writeHook(setState, true)).toBe(200);
+    expect(await readHook(state)).toBe(true);
+  });
+
+  test('refuses values of the wrong type, broken and missing ones', async () => {
+    const { setState } = setterBoolean;
+    const location = `/hooks?id=${setState.reference}`;
+
+    expect(await writeHook(setState, 1)).toBe(400);
+    expect(await writeHook(setState, null)).toBe(400);
+    expect(await getStatus(location, { body: '{', method: 'POST' })).toBe(400);
+    expect(await getStatus(location, { method: 'POST' })).toBe(400);
+  });
+
+  test('refuses to write what is read-only', async () => {
+    expect(await writeHook(setterBoolean.state, true)).toBe(405);
+  });
+
+  test('follows a value', async () => {
+    const { setState } = setterBoolean;
+    await writeHook(setState, false);
+
+    const abort = new AbortController();
+    const response = await request(`/hooks?id=${setState.reference}&follow=1`, {
+      signal: abort.signal,
+    });
+    const reader = response.body?.pipeThrough(new TextDecoderStream());
+
+    const lines: string[] = [];
+    for await (const line of reader ?? []) {
+      lines.push(line);
+      if (lines.length === 2) break;
+
+      await writeHook(setState, true);
+    }
+
+    expect(lines).toEqual(['false\n', 'true\n']);
+
+    abort.abort();
+  });
+
+  // the value is set, but the request is never answered
+  test.failing('answers after null was written', async () => {
+    expect(await writeHook(setterNullable.setState, null)).toBe(200);
+  });
+});
+
+describe.each(['/log', '/logic-reasoning'])('%s', (location) => {
+  const getLog = (cursor = '') =>
+    getJson<[string, object][]>(`${location}${cursor && `?cursor=${cursor}`}`);
+
+  test('lists messages', async () => {
+    const [first] = await getLog();
+
+    expect(first).toEqual([
+      expect.any(String),
+      {
+        body: 'logicReasoning log beginning',
+        date: { date: expect.any(String), epoch: expect.any(Number) },
+        head: 'app',
+        level: 6,
+      },
+    ]);
+  });
+
+  test('lists what came after a message', async () => {
+    const [first, ...others] = await getLog();
+
+    expect(await getLog(first?.[0])).toEqual(others);
+  });
+
+  // iot-webinterface starts anew with exactly this status
+  test('answers an unknown message with status 500', async () => {
+    expect(await getStatus(`${location}?cursor=nope`)).toBe(500);
+  });
+});
