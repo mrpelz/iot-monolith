@@ -53,9 +53,7 @@ export class Paths {
   private readonly _paths = new Set<PathRecord>();
 
   constructor(root: object) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    for (const object of match({}, root)) {
+    for (const object of match({}, undefined, root)) {
       const path = getPathFromObject(root, object);
       if (!path) continue;
 
