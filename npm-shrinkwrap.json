@@ -9,10 +9,10 @@
       "version": "9.0.4",
       "license": "UNLICENSED",
       "dependencies": {
-        "@mrpelz/misc-utils": "7.34.0",
-        "@mrpelz/modifiable-date": "7.34.0",
-        "@mrpelz/observable": "7.34.0",
-        "@mrpelz/struct": "7.34.0",
+        "@mrpelz/misc-utils": "7.35.0",
+        "@mrpelz/modifiable-date": "7.35.0",
+        "@mrpelz/observable": "7.35.0",
+        "@mrpelz/struct": "7.35.0",
         "express": "5.3.0",
         "express-zod-safe": "3.2.1",
         "fetch-cookie": "3.2.0",
@@ -2168,27 +2168,27 @@
       }
     },
     "node_modules/@mrpelz/misc-utils": {
-      "version": "7.34.0",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/misc-utils/-/@mrpelz/misc-utils-7.34.0.tgz",
-      "integrity": "sha1-CuKqX/Osa6IjcK7E1vD3HIO5eqc="
+      "version": "7.35.0",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/misc-utils/-/@mrpelz/misc-utils-7.35.0.tgz",
+      "integrity": "sha1-I0SoeB9BkHhvGlFL3drgu8fgVLM="
     },
     "node_modules/@mrpelz/modifiable-date": {
-      "version": "7.34.0",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/modifiable-date/-/@mrpelz/modifiable-date-7.34.0.tgz",
-      "integrity": "sha1-Kv/SXLdbOg3RNvj7sI+69vphx8U="
+      "version": "7.35.0",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/modifiable-date/-/@mrpelz/modifiable-date-7.35.0.tgz",
+      "integrity": "sha1-31MfC7P5vVfVpO6DCUFwlNt1olY="
     },
     "node_modules/@mrpelz/observable": {
-      "version": "7.34.0",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/observable/-/@mrpelz/observable-7.34.0.tgz",
-      "integrity": "sha1-BEeALO7EkExlr3jukywPqlBdxrE=",
+      "version": "7.35.0",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/observable/-/@mrpelz/observable-7.35.0.tgz",
+      "integrity": "sha1-dYVbY9j/vWAgt2gkYRVip2ES58k=",
       "dependencies": {
         "@mrpelz/misc-utils": "*"
       }
     },
     "node_modules/@mrpelz/struct": {
-      "version": "7.34.0",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/struct/-/@mrpelz/struct-7.34.0.tgz",
-      "integrity": "sha1-TNXaXtxyoaOBNI69R1wr+/879Xo=",
+      "version": "7.35.0",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/struct/-/@mrpelz/struct-7.35.0.tgz",
+      "integrity": "sha1-wsLfLwAcGKxUmr+Krl00M5yS6AQ=",
       "dependencies": {
         "@mrpelz/misc-utils": "*"
       }
