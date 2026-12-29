@@ -1,6 +1,6 @@
 {
   "name": "@iot/iot-monolith",
-  "version": "9.0.4",
+  "version": "10.0.0",
   "description": "monolithic approach to Node.js-enabled home automation",
   "repository": {
     "type": "git",
