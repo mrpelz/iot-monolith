@@ -1,4 +1,11 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  rmdir,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -129,6 +136,21 @@ describe('Persistence', () => {
     await persistence.restore();
 
     expect(on.value).toBe(false);
+  });
+
+  test('starts with defaults if the file cannot be read, and leaves it alone', async () => {
+    const { on, persistence } = setup();
+    // reading a directory fails
+    await mkdir(file, { recursive: true });
+
+    await persistence.restore();
+    expect(on.value).toBe(false);
+
+    await rmdir(file);
+    on.set(true);
+    persistence.persist();
+
+    await expect(readStored()).rejects.toThrow('ENOENT');
   });
 
   test('does not accept an identifier twice', () => {

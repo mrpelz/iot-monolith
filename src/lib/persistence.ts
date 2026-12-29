@@ -129,17 +129,21 @@ export class Persistence {
     const restorePayload = await (async () => {
       try {
         mkdirSync(dirname(this._path), { recursive: true });
-        return readFile(this._path, { encoding: 'utf8', flag: 'as+' });
+        return await readFile(this._path, { encoding: 'utf8', flag: 'as+' });
       } catch (_error) {
-        const error = new Error('cannot restore from file system', {
-          cause: _error,
-        });
+        const error = new Error(
+          'cannot restore from file system, nothing is persisted until the next start',
+          { cause: _error },
+        );
 
         this._log.error(error);
 
         return null;
       }
     })();
+
+    // the file may still be fine, so it is left alone
+    if (restorePayload === null) return;
 
     this._isRestored = true;
 
