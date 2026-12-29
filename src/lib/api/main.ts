@@ -70,6 +70,11 @@ export class WebApi {
   }
 
   private _handleStream(ws: webSocket, request: IncomingMessage) {
+    // e.g. a malformed frame, `ws` closes the connection by itself afterwards
+    ws.on('error', (error) =>
+      this._log.warning(() => error.message, callstack(error)),
+    );
+
     if (!request.url) return;
 
     const url = this._httpServer.requestUrl(request.url);
@@ -173,7 +178,15 @@ export class WebApi {
   ) {
     if (!request.url) return;
 
-    const url = this._httpServer.requestUrl(request.url);
+    let url: URL;
+
+    try {
+      url = this._httpServer.requestUrl(request.url);
+    } catch {
+      socket.destroy();
+
+      return;
+    }
 
     if (url.pathname !== PATH_STREAM) return;
 

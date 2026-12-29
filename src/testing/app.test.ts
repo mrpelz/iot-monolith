@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -284,6 +285,37 @@ describe('/api/stream', () => {
     expect(await getValue(state.reference)).toBe(before);
 
     await close();
+  });
+
+  // sends bytes as they are, which a proper client would refuse to do
+  test.each([
+    ['a broken frame', '/api/stream', Buffer.of(0xff, 0xff, 0xff, 0xff)],
+    ['an invalid URL', '//', Buffer.alloc(0)],
+  ])('closes the connection after %s', async (_, location, bytes) => {
+    const { hostname, port } = new URL(app.url);
+    const socket = connect(Number(port), hostname);
+    const closed = once(socket, 'close', {
+      signal: AbortSignal.timeout(2000),
+    });
+
+    socket.write(
+      [
+        `GET ${location} HTTP/1.1`,
+        `Host: ${hostname}`,
+        'Connection: Upgrade',
+        'Upgrade: websocket',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        'Sec-WebSocket-Version: 13',
+        '\r\n',
+      ].join('\r\n'),
+    );
+    socket.on('data', () => socket.write(bytes));
+
+    await closed;
+
+    expect(await getStatus('/health')).toBe(200);
+    // the process would only end five seconds after logging this
+    expect(app.getOutput().includes('uncaughtException')).toBe(false);
   });
 
   // falls to 1 with the first one leaving and stays there
