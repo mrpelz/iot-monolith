@@ -13,17 +13,39 @@ import { z } from 'zod';
 import { Persistence } from '../../persistence.js';
 import { ScheduleEpochPair } from '../../schedule.js';
 import { Context } from '../context.js';
-import { getter } from '../elements/getter.js';
-import { setter } from '../elements/setter.js';
-import { trigger } from '../elements/trigger.js';
+import { getter, TGetter } from '../elements/getter.js';
+import { setter, TSetter } from '../elements/setter.js';
+import { trigger, TTrigger } from '../elements/trigger.js';
 import { Level, ValueType } from '../main.js';
 import { InitFunction } from '../operations/init.js';
+
+export type TTimer = {
+  $: 'offTimer';
+  $init: InitFunction;
+  active: {
+    cancel: { main: TTrigger<ValueType.NULL> };
+    main: TGetter<ValueType.BOOLEAN>;
+    reset: { main: TTrigger<ValueType.NULL> };
+  };
+  flip: { main: TTrigger<ValueType.NULL> };
+  level: Level.PROPERTY;
+  main: TSetter<ValueType.BOOLEAN, 'on'>;
+  runoutTime: { main: TGetter<ValueType.NUMBER, 'date'> };
+  state: Timer;
+  time: {
+    initialTime: number;
+    isChanged: { main: TGetter<ValueType.BOOLEAN> };
+    main: TSetter<ValueType.NUMBER>;
+    reset: { main: TTrigger<ValueType.NULL> };
+  };
+  triggerTime: { main: TGetter<ValueType.NUMBER, 'date'> };
+};
 
 export const timer = (
   context: Context,
   time: number,
   enableFromStart = true,
-) => {
+): TTimer => {
   const $ = 'offTimer' as const;
 
   const { persistence } = context;

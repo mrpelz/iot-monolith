@@ -58,7 +58,7 @@ import {
 import { Context } from '../context.js';
 import { ev1527MotionSensor } from '../devices/ev1527-motion-sensor.js';
 import { ev1527WindowSensor } from '../devices/ev1527-window-sensor.js';
-import { getter } from '../elements/getter.js';
+import { getter, TGetter } from '../elements/getter.js';
 import { setter } from '../elements/setter.js';
 import { trigger } from '../elements/trigger.js';
 import { Level, TValueType, ValueType } from '../main.js';
@@ -69,7 +69,18 @@ export type Timings = Record<string, ScheduleEpochPair | undefined> & {
   default: ScheduleEpochPair;
 };
 
-export const lastChange = <T>(_: Context, state: AnyObservable<T>) => {
+export type TLastChange = {
+  $: 'lastChange';
+  $init: InitFunction;
+  level: Level.PROPERTY;
+  main: TGetter<ValueType.NUMBER, 'date'>;
+  state: ReadOnlyObservable<number | null>;
+};
+
+export const lastChange = <T>(
+  _: Context,
+  state: AnyObservable<T>,
+): TLastChange => {
   const $ = 'lastChange' as const;
 
   const changed_ = new Observable<number | null>(null);
@@ -92,10 +103,18 @@ export const lastChange = <T>(_: Context, state: AnyObservable<T>) => {
   };
 };
 
+export type TLastSeen = {
+  $: 'lastSeen';
+  $init: InitFunction;
+  level: Level.PROPERTY;
+  main: TGetter<ValueType.NUMBER, 'date'>;
+  state: ReadOnlyObservable<number | null>;
+};
+
 export const lastSeen = <T>(
   _: Context,
   state: AnyObservable<T> | AnyNullState<T>,
-) => {
+): TLastSeen => {
   const $ = 'lastSeen' as const;
 
   const seen_ = new Observable<number | null>(null);
@@ -118,11 +137,21 @@ export const lastSeen = <T>(
   };
 };
 
+export type TMetricStaleness = {
+  $: 'metricStaleness';
+  $init: InitFunction;
+  lastChange: TLastChange;
+  lastSeen: TLastSeen;
+  level: Level.PROPERTY;
+  main: TGetter<ValueType.BOOLEAN>;
+  state: ReadOnlyObservable<boolean>;
+};
+
 export const metricStaleness = <T>(
   context: Context,
   state: ReadOnlyObservable<T | null>,
   timeout: number,
-) => {
+): TMetricStaleness => {
   const $ = 'metricStaleness' as const;
 
   const stale_ = new BooleanState(true);
@@ -151,12 +180,37 @@ export const metricStaleness = <T>(
   };
 };
 
+export type TTimeSeries<U extends string | undefined> = {
+  $: 'timeSeries';
+  linearRegression:
+    | {
+        change: TGetter<ValueType.NUMBER, U>;
+        correlation: TGetter<ValueType.NUMBER>;
+        intercept: TGetter<ValueType.NUMBER>;
+        main: TGetter<ValueType.RAW>;
+        rSquared: TGetter<ValueType.NUMBER>;
+        slope: TGetter<ValueType.NUMBER>;
+        state: RollingLinearRegression;
+      }
+    | undefined;
+  main: TGetter<ValueType.RAW>;
+  mean: {
+    main: TGetter<ValueType.NUMBER, U>;
+    state: RollingMean;
+  };
+  median: {
+    main: TGetter<ValueType.NUMBER, U>;
+    state: RollingMedian;
+  };
+  state: Timeseries<number>;
+};
+
 export const timeSeries = <U extends string | undefined>(
   observable: AnyObservable<number | null>,
   unit: U,
   predictionStep = 0,
   window = epochs.hour,
-) => {
+): TTimeSeries<U> => {
   const $ = 'timeSeries' as const;
 
   // also record unchanged readings, otherwise trend, mean and median would only
@@ -379,7 +433,18 @@ export const ccs811 = (
   };
 };
 
-export const button = (context: Context, device: Device, index = 0) => {
+export type TButton = {
+  $: 'button';
+  lastSeen: TLastSeen;
+  level: Level.PROPERTY;
+  state: Button;
+};
+
+export const button = (
+  context: Context,
+  device: Device,
+  index = 0,
+): TButton => {
   const buttonEvent = device.addEvent(new ButtonEvent(index));
 
   return {
@@ -390,10 +455,17 @@ export const button = (context: Context, device: Device, index = 0) => {
   };
 };
 
+export type TButtonPrimitive = {
+  $: 'buttonPrimitive';
+  lastSeen: TLastSeen;
+  level: Level.PROPERTY;
+  state: ReadOnlyNullState<unknown>;
+};
+
 export const buttonPrimitive = (
   context: Context,
   state: ReadOnlyNullState<unknown>,
-) => ({
+): TButtonPrimitive => ({
   $: 'buttonPrimitive' as const,
   lastSeen: lastSeen(context, state),
   level: Level.PROPERTY as const,
@@ -460,11 +532,38 @@ export const externalStateScheduled = <
   topic,
 });
 
+export type THello = {
+  $: 'hello';
+  fields: {
+    boardName: TGetter<ValueType.STRING>;
+    chipId: TGetter<ValueType.STRING>;
+    dieTemp: TGetter<ValueType.NUMBER, 'deg-c'>;
+    ethMacAddress: TGetter<ValueType.STRING>;
+    flashId: TGetter<ValueType.STRING>;
+    gitRevision: TGetter<ValueType.STRING>;
+    hardwareName: TGetter<ValueType.STRING>;
+    nodeName: TGetter<ValueType.STRING>;
+    pioEnvironment: TGetter<ValueType.STRING>;
+    pioFramework: TGetter<ValueType.STRING>;
+    pioPlatform: TGetter<ValueType.STRING>;
+    wifiBssid: TGetter<ValueType.STRING>;
+    wifiChannel: TGetter<ValueType.NUMBER>;
+    wifiMacAddress: TGetter<ValueType.STRING>;
+    wifiPhyMode: TGetter<ValueType.NUMBER>;
+    wifiRssi: TGetter<ValueType.NUMBER>;
+    wifiSsid: TGetter<ValueType.STRING>;
+  };
+  level: Level.PROPERTY;
+  main: TGetter<ValueType.STRING>;
+  metricStaleness: TMetricStaleness;
+  state: ReadOnlyObservable<string | null>;
+};
+
 export const hello = (
   context: Context,
   device: Device,
   [schedule, epoch]: ScheduleEpochPair,
-) => {
+): THello => {
   const $ = 'hello' as const;
 
   const { state } = new SingleValueSensor(
@@ -1123,7 +1222,14 @@ export const veml6070 = (
   };
 };
 
-export const vcc = (_: Context, device: Device) => {
+export type TVCC = {
+  $: 'vcc';
+  level: Level.PROPERTY;
+  main: TGetter<ValueType.NUMBER>;
+  timeSeries: TTimeSeries<undefined>;
+};
+
+export const vcc = (_: Context, device: Device): TVCC => {
   const { state } = new SingleValueEvent(device.addEvent(new VCC()));
 
   return {

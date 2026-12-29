@@ -50,20 +50,30 @@ import {
   RGB,
 } from '../../services/output-ng-dimmable-rgb.js';
 import { Context } from '../context.js';
-import { getter } from '../elements/getter.js';
-import { setter, setterNullable } from '../elements/setter.js';
-import { trigger } from '../elements/trigger.js';
+import { getter, TGetter } from '../elements/getter.js';
+import { setter, setterNullable, TSetter } from '../elements/setter.js';
+import { trigger, TTrigger } from '../elements/trigger.js';
 import { Level, TValueType, ValueType } from '../main.js';
 import { InitFunction } from '../operations/init.js';
 import { timer } from './logic.js';
-import { lastChange, lastSeen } from './sensors.js';
+import { lastChange, lastSeen, TLastChange, TLastSeen } from './sensors.js';
+
+export type TActuatorStaleness = {
+  $: 'actuatorStaleness';
+  $init: InitFunction;
+  lastChange: TLastChange;
+  lastSeen: TLastSeen;
+  level: Level.PROPERTY;
+  loading: TGetter<ValueType.BOOLEAN>;
+  stale: TGetter<ValueType.BOOLEAN>;
+};
 
 const actuatorStaleness = <T>(
   context: Context,
   state: AnyReadOnlyObservable<T | null>,
   setState: AnyWritableObservable<T>,
   device: Device,
-) => {
+): TActuatorStaleness => {
   const $ = 'actuatorStaleness' as const;
 
   const stale = new BooleanState(true);
@@ -561,11 +571,20 @@ export const outputGrouping = <T extends string>(
   };
 };
 
+export type TOnline = {
+  $: 'online';
+  $init: InitFunction;
+  flip: TTrigger<ValueType.NULL>;
+  lastChange: TLastChange;
+  level: Level.PROPERTY;
+  main: TSetter<ValueType.BOOLEAN>;
+};
+
 export const online = (
   context: Context,
   device: IpDevice,
   initiallyOnline: boolean,
-) => {
+): TOnline => {
   const $ = 'online' as const;
 
   const state = new BooleanState(initiallyOnline);
@@ -596,16 +615,28 @@ export const online = (
   };
 };
 
-export const resetDevice = (_: Context, device: Device) => ({
+export type TResetDevice = {
+  $: 'resetDevice';
+  level: Level.PROPERTY;
+  main: TTrigger<ValueType.NULL>;
+};
+
+export const resetDevice = (_: Context, device: Device): TResetDevice => ({
   $: 'resetDevice' as const,
   level: Level.PROPERTY as const,
   main: trigger(ValueType.NULL, new NullState(() => device.triggerReset())),
 });
 
+export type TIdentifyDevice = {
+  $: 'identifyDevice';
+  level: Level.PROPERTY;
+  main: TTrigger<ValueType.NULL>;
+};
+
 export const identifyDevice = (
   _: Context,
   indicator: Indicator | OutputIndicator,
-) => ({
+): TIdentifyDevice => ({
   $: 'identifyDevice' as const,
   level: Level.PROPERTY as const,
   main: trigger(
