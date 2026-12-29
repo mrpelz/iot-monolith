@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // import { ensureKeys } from '@mrpelz/misc-utils/oop';
-import { collectDefaultMetrics, register } from 'prom-client';
+import { collectDefaultMetrics } from 'prom-client';
 
 import { WebApi } from '../lib/api/main.js';
+import { logRouter } from '../lib/http/log.js';
+import { startHttpServer } from '../lib/http/server.js';
 import { httpHooks } from '../lib/http-hooks.js';
-import { HttpServer } from '../lib/http-server.js';
 // import {
 //   anyBoolean,
 //   excludePattern,
@@ -16,6 +17,7 @@ import { init } from '../lib/tree/operations/init.js';
 import { Introspection } from '../lib/tree/operations/introspection.js';
 import { Serialization } from '../lib/tree/operations/serialization.js';
 import { isProd, port } from './environment.js';
+import { generalRouter } from './http.js';
 import { notify } from './ntfy.js';
 
 export let cleanup: (() => Promise<void>) | undefined;
@@ -24,8 +26,7 @@ export const app = async (): Promise<void> => {
   collectDefaultMetrics();
 
   const { version } = await import('./environment.js');
-  const { httpLogHandler, logger, logicReasoningMemory, memory } =
-    await import('./logging.js');
+  const { logger, logicReasoningMemory, memory } = await import('./logging.js');
   const { persistence } = await import('./persistence.js');
 
   const { system: _system } = await import('./tree/system.js');
@@ -112,10 +113,8 @@ export const app = async (): Promise<void> => {
 
   // serialization.inject(['fc604c87-a64c-5b70-8595-ae9a407cfe84', null]);
 
-  const httpServer = new HttpServer(logger, port);
-
   // @ts-ignore
-  const webApi = new WebApi(logger, httpServer, serialization);
+  const webApi = new WebApi(logger, serialization);
   metrics.addMetric(
     'webApi_streamCount',
     webApi.streamCount,
@@ -123,37 +122,18 @@ export const app = async (): Promise<void> => {
     'number of connected clients to webApi stream WebSocket',
   );
 
-  httpHooks(logger, httpServer, serialization);
-
-  httpServer.listen();
-
-  httpServer.route('/log', httpLogHandler(memory));
-  httpServer.route('/logic-reasoning', httpLogHandler(logicReasoningMemory));
-
-  httpServer.route('/metrics', async ({ response, utils }) => {
-    if (utils.constrainMethod('GET')) return;
-
-    response.setHeader('content-type', 'text/plain;charset=utf-8');
-    response.end(await register.metrics());
-  });
-
-  httpServer.route('/version', ({ response, utils }) => {
-    if (utils.constrainMethod('GET')) return;
-
-    if (!version) {
-      utils.internalServerError('no version found in package.json');
-      return;
-    }
-
-    response.setHeader('content-type', 'text/plain;charset=utf-8');
-    response.end(version);
-  });
-  httpServer.route('/health', ({ response, utils }) => {
-    if (utils.constrainMethod('GET')) return;
-
-    response.setHeader('content-type', 'text/plain;charset=utf-8');
-    response.end('ok\n');
-  });
+  startHttpServer(
+    logger,
+    port,
+    [
+      generalRouter,
+      webApi.router,
+      httpHooks(serialization),
+      logRouter('/log', memory),
+      logRouter('/logic-reasoning', logicReasoningMemory),
+    ],
+    ['/health', '/log', '/logic-reasoning', '/metrics'],
+  );
 
   cleanup = async () => {
     persistence.persist();

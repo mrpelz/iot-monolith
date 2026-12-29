@@ -1,10 +1,6 @@
-import { stripIndents } from 'proper-tags';
-
-import { RouteHandler } from '../lib/http-server.js';
 import {
   journald,
   Level,
-  LogEntry,
   LogMemory,
   makeLogger,
   syslogLevels,
@@ -47,39 +43,3 @@ export const logger = makeLogger([
   { level: 'notice', stream: memory },
   { level: 'logicReasoning', stream: logicReasoningMemory },
 ]);
-
-export const httpLogHandler =
-  (output: LogMemory): RouteHandler =>
-  ({ response, url, utils }) => {
-    if (utils.constrainMethod('GET')) return;
-
-    const cursor = url.searchParams.get('cursor');
-
-    let logs: [string, LogEntry][] = [];
-
-    try {
-      logs = output.getEntries(cursor ?? undefined);
-    } catch (error) {
-      utils.internalServerError(stripIndents`
-        Error retrieving logs: ${error}
-      `);
-
-      return;
-    }
-
-    response.setHeader('Content-Type', 'application/json;charset=utf-8');
-    response.end(
-      JSON.stringify(
-        logs.map(([id, { date, ...log }]) => [
-          id,
-          {
-            date: {
-              date: date.toLocaleString('de-DE'),
-              epoch: date.getTime(),
-            },
-            ...log,
-          },
-        ]),
-      ),
-    );
-  };

@@ -1,10 +1,17 @@
-import { jsonParseGuarded } from '@mrpelz/misc-utils/data';
 import { AnyWritableObservable } from '@mrpelz/observable';
 import { NullState } from '@mrpelz/observable/state';
-import { stripIndent } from 'proper-tags';
+import { Response, text } from 'express';
+import validate from 'express-zod-safe';
+import { Router } from 'websocket-express';
+import { z } from 'zod';
 
-import { HttpServer } from './http-server.js';
-import { Logger } from './logging.js';
+import {
+  BadRequestError,
+  MethodNotAllowedError,
+  NotFoundError,
+} from './http/error.js';
+import { allowMethods } from './http/server.js';
+import { Json } from './http/validation.js';
 import { isValueType } from './tree/main.js';
 import {
   InteractionType,
@@ -12,161 +19,101 @@ import {
   valueTypeDescription,
 } from './tree/operations/serialization.js';
 
-const PATH_HOOKS = '/hooks' as const;
+const PATH_HOOKS = '/hooks';
 
-export const httpHooks = (
-  logger: Logger,
-  httpServer: HttpServer,
-  serialization: Serialization<object>,
-): void => {
-  const log = logger.child({ head: 'httpHooks' });
+const USAGE = [
+  '# How to Use',
+  '* GET request, if no value is to be written',
+  '* supply an interaction’s UUID via the "id" query parameter',
+  '* value is returned as a single-value JSON-string',
+  '* optionally, set the query parameter "follow=1" to keep the response open and feed value updates by line',
+  '',
+  '## writing a value',
+  '* POST request',
+  '* add a single-value JSON-string to the request body',
+];
 
-  httpServer.route(PATH_HOOKS, async ({ request, response, url, utils }) => {
-    response.setHeader('content-type', 'text/plain;charset=utf-8');
+const Query = z.object({
+  follow: z.stringbool().default(false),
+  id: z.string().optional(),
+});
 
-    if (utils.constrainMethod(['GET', 'POST'])) return;
-
-    const id = url.searchParams.get('id');
+export const httpHooks = (serialization: Serialization<object>): Router => {
+  const getInteraction = (id: string | undefined) => {
     if (!id) {
-      log.info(() => 'no id provided');
-
-      utils.badRequest(
-        stripIndent`
-          no "id" query parameter provided
-
-          # How to Use
-          * GET request, if no value is to be written
-          * supply an interaction’s UUID via the "id" query parameter
-          * value is retuned as a single-value JSON-string
-          * optionally, set the query parameter "follow=1"
-              to keep the response open and feed value updates by line
-
-          ## writing a value
-          * POST request
-          * add a single-value JSON-string to the request body
-        `,
+      throw new BadRequestError(
+        'no "id" query parameter provided',
+        undefined,
+        USAGE,
       );
-
-      return;
     }
 
     const interaction = serialization.interaction(id);
     if (!interaction) {
-      log.info(() => `interaction "${id}" not found`);
-
-      utils.notFound(
-        stripIndent`
-          no interaction with UUID "${id}" has been found
-        `,
-      );
-
-      return;
+      throw new NotFoundError(`no interaction with UUID "${id}"`);
     }
 
-    const { state, type, valueType } = interaction;
+    return interaction;
+  };
 
-    if (
-      type !== InteractionType.COLLECT &&
-      utils.constrainMethod(
-        'GET',
-        stripIndent`
-          interaction with UUID "${id}" cannot be written
-        `,
-      )
-    ) {
-      log.info(
-        () => `write to interaction "${id}": interaction is non-writable`,
-      );
-
-      return;
-    }
-
-    if (request.method === 'POST') {
-      const requestBody = await utils.requestBody();
-
-      if (!requestBody?.length) {
-        log.info(() => `write to interaction "${id}": no value provided`);
-
-        utils.badRequest(
-          stripIndent`
-            no value provided in request body
-          `,
-        );
-
-        return;
-      }
-
-      const result = jsonParseGuarded(requestBody.toString());
-
-      if (result instanceof Error) {
-        log.error(
-          result,
-          `write to interaction "${id}": provided value non-parsable`,
-        );
-
-        utils.badRequest(
-          stripIndent`
-            error parsing given request body:
-
-            ${result.message}
-          `,
-        );
-
-        return;
-      }
-
-      if (
-        result === null &&
-        type === InteractionType.COLLECT &&
-        interaction.isNullable
-      ) {
-        (state as AnyWritableObservable<unknown> | NullState<unknown>).set(
-          null,
-        );
-
-        return;
-      }
-
-      if (!isValueType(result, valueType)) {
-        log.info(() => `write to interaction "${id}": wrong value type`);
-
-        utils.badRequest(
-          stripIndent`
-            value provided in request body has wrong type
-
-            provided value is of type "${typeof result}"
-            required type for interaction is ${valueTypeDescription[valueType]}
-          `,
-        );
-
-        return;
-      }
-
-      (state as AnyWritableObservable<unknown> | NullState<unknown>).set(
-        result,
-      );
-    }
+  const sendValue = (
+    { state }: ReturnType<typeof getInteraction>,
+    follow: boolean,
+    response: Response,
+  ) => {
+    response.type('text');
 
     if ('value' in state) {
       response.write(`${JSON.stringify(state.value)}\n`);
     }
 
-    const isFollow = url.searchParams.get('follow') === '1';
-    if (!isFollow) {
+    if (!follow) {
       response.end();
 
       return;
     }
 
-    const observer = state.observe((value) => {
-      if (!response.writable) return;
+    const observer = state.observe((value) =>
+      response.write(`${JSON.stringify(value)}\n`),
+    );
+    response.on('close', () => observer.remove());
+  };
 
-      response.write(`${JSON.stringify(value)}\n`);
-    });
+  const router = new Router();
 
-    request.on('close', () => {
-      observer.remove();
-      response.end();
-    });
-  });
+  router.get(
+    PATH_HOOKS,
+    validate({ query: Query }),
+    ({ query: { follow, id } }, response) =>
+      sendValue(getInteraction(id), follow, response),
+  );
+
+  router.post(
+    PATH_HOOKS,
+    // no matter which type is sent along, e.g. by curl
+    text({ type: () => true }),
+    validate({ body: Json, query: Query }),
+    ({ body, query: { follow, id } }, response) => {
+      const interaction = getInteraction(id);
+      const { state, type, valueType } = interaction;
+
+      if (type !== InteractionType.COLLECT) {
+        throw new MethodNotAllowedError(`"${id}" cannot be written`);
+      }
+
+      const isNull = body === null && interaction.isNullable;
+      if (!isNull && !isValueType(body, valueType)) {
+        throw new BadRequestError(
+          `"${id}" needs a value of type "${valueTypeDescription[valueType]}", not "${typeof body}"`,
+        );
+      }
+
+      (state as AnyWritableObservable<unknown> | NullState<unknown>).set(body);
+
+      sendValue(interaction, follow, response);
+    },
+  );
+  router.all(PATH_HOOKS, allowMethods('GET', 'POST'));
+
+  return router;
 };

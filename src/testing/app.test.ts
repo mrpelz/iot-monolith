@@ -80,10 +80,10 @@ const flatten = (object: object): object[] => [
 ];
 
 /** connects to the stream and collects what it sends */
-const openStream = async () => {
+const openStream = async (location = '/api/stream') => {
   const messages: string[] = [];
 
-  const socket = new WebSocket(`${app.url}/api/stream`);
+  const socket = new WebSocket(`${app.url}${location}`);
   socket.on('message', (data) => messages.push(data.toString()));
 
   await new Promise((resolve, reject) => {
@@ -153,6 +153,19 @@ describe('general', () => {
   test('unknown paths and methods', async () => {
     expect(await getStatus('/nope')).toBe(404);
     expect(await getStatus('/health', { method: 'POST' })).toBe(405);
+  });
+
+  test('errors are JSON', async () => {
+    const response = await request('/hooks?id=nope');
+
+    expect(await response.json()).toEqual({
+      code: 404,
+      data: {},
+      errorChain: ['no interaction with UUID "nope"'],
+      head: 'Not Found',
+      message: 'no interaction with UUID "nope"',
+      name: 'NotFoundError',
+    });
   });
 
   test('trailing slashes are ignored', async () => {
@@ -319,9 +332,18 @@ describe('/api/stream', () => {
     expect(app.getOutput().includes('uncaughtException')).toBe(false);
   });
 
-  // falls to 1 with the first one leaving and stays there
-  test.failing('counts connected clients', async () => {
+  test.each([
+    ['/nope', 404],
+    ['/api/stream?count=nope', 400],
+  ])('refuses to upgrade %s', async (location, status) => {
+    await expect(openStream(location)).rejects.toThrow(String(status));
+  });
+
+  test('counts connected clients', async () => {
     const clients = [await openStream(), await openStream()];
+    expect(await getValue(WEB_API_UUID)).toBe(2);
+
+    clients.push(await openStream('/api/stream?count=0'));
     expect(await getValue(WEB_API_UUID)).toBe(2);
 
     for (const { close } of clients) {
@@ -391,8 +413,7 @@ describe('/hooks', () => {
     abort.abort();
   });
 
-  // the value is set, but the request is never answered
-  test.failing('answers after null was written', async () => {
+  test('answers after null was written', async () => {
     expect(await writeHook(setterNullable.setState, null)).toBe(200);
   });
 });
