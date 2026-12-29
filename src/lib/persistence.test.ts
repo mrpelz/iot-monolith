@@ -1,0 +1,100 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
+import { Observable } from '@mrpelz/observable';
+
+import { Logger } from './log.js';
+import { Persistence } from './persistence.js';
+import { Schedule } from './schedule.js';
+
+const logger = new Logger();
+
+let directory: string;
+let file: string;
+
+beforeEach(async () => {
+  directory = await mkdtemp(path.join(tmpdir(), 'iot-monolith-'));
+  file = path.join(directory, 'sub', 'persistence.json');
+});
+
+afterEach(async () => {
+  await rm(directory, { recursive: true });
+});
+
+const setup = () => {
+  const persistence = new Persistence(
+    file,
+    new Schedule(logger, () => null, false),
+    logger,
+  );
+
+  const brightness = new Observable<number | null>(0);
+  const on = new Observable(false);
+  persistence.observe('brightness', brightness);
+  persistence.observe('on', on);
+
+  return { brightness, on, persistence };
+};
+
+const readStored = async () => JSON.parse(await readFile(file, 'utf8'));
+
+describe('Persistence', () => {
+  test('restores what was persisted', async () => {
+    const before = setup();
+    await before.persistence.restore();
+    before.brightness.set(0.5);
+    before.on.set(true);
+    before.persistence.persist();
+
+    const after = setup();
+    await after.persistence.restore();
+
+    expect(after.brightness.value).toBe(0.5);
+    expect(after.on.value).toBe(true);
+  });
+
+  test('creates file and directory if there are none', async () => {
+    const { brightness, on, persistence } = setup();
+
+    await persistence.restore();
+    expect(brightness.value).toBe(0);
+    expect(on.value).toBe(false);
+
+    persistence.persist();
+    expect(await readStored()).toEqual({ brightness: 0, on: false });
+  });
+
+  test('ignores stored values nobody asks for anymore', async () => {
+    const { brightness, on, persistence } = setup();
+    await persistence.restore();
+
+    await writeFile(file, '{"removed":1,"on":true}');
+    await persistence.restore();
+
+    expect(brightness.value).toBe(0);
+    expect(on.value).toBe(true);
+
+    persistence.persist();
+    expect(await readStored()).toEqual({ brightness: 0, on: true });
+  });
+
+  test('keeps values if the file is broken', async () => {
+    const { on, persistence } = setup();
+    await persistence.restore();
+
+    await writeFile(file, '{"on":tr');
+    await persistence.restore();
+
+    expect(on.value).toBe(false);
+  });
+
+  test('does not accept an identifier twice', () => {
+    const { persistence } = setup();
+
+    expect(() => persistence.observe('on', new Observable(false))).toThrow(
+      'identifier "on" already in use',
+    );
+  });
+});
