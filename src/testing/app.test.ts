@@ -241,7 +241,7 @@ describe('/metrics', () => {
     expect(online.length).toBeGreaterThan(0);
 
     for (const line of online) {
-      expect(line).toMatch(/id="[-\da-f]{36}",path="[^"]+",host="[^"]+"/);
+      expect(line).toMatch(/host="[^"]+",id="[-\da-f]{36}",path="[^"]+"/);
     }
   });
 

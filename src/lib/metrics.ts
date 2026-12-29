@@ -66,9 +66,7 @@ export class Metrics {
     try {
       const labels_ = Object.fromEntries(
         Object.entries(labels)
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          .toSorted(([keyA], [keyB]) => keyA - keyB)
+          .toSorted(([keyA], [keyB]) => keyA.localeCompare(keyB))
           .map(
             ([labelKey, labelValue]) =>
               [
