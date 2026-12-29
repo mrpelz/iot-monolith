@@ -29,9 +29,9 @@ export class HTTPPoll<I extends string, T extends Record<I, Primitive>> {
     );
     if (error) return [];
 
-    const { data } = Json.pipe(z.array(this._schema)).safeParse(payload);
+    const { data = [] } = Json.pipe(z.array(this._schema)).safeParse(payload);
 
-    return data ?? [];
+    return data;
   }
 
   private async _task() {

@@ -30,7 +30,7 @@ export class Introspection {
       }
 
       result.push(
-        `[${typeof key === 'symbol' ? key.description : key.toString()}]`,
+        `[${typeof key === 'symbol' ? key.description : String(key)}]`,
       );
     }
 

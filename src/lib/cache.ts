@@ -29,26 +29,19 @@ export class CachePromise<T> {
   private readonly _deferred: {
     reject: PromiseRejector;
     resolve: PromiseResolver<T>;
-  }[];
+  }[] = [];
 
-  private _fulfilled: boolean;
-  private _promised: Promise<T> | null;
+  private _fulfilled = false;
+  private _promised: Promise<T> | null = null;
   private readonly _timeout: number;
-  private _timer: NodeJS.Timeout | null;
+  private _timer: NodeJS.Timeout | null = null;
 
-  requestTime: Date | null;
-  resultTime: Date | null;
-  value: T | null;
+  requestTime: Date | null = null;
+  resultTime: Date | null = null;
+  value: T | null = null;
 
   constructor(timeout = 0) {
-    this._deferred = [];
-    this._fulfilled = false;
-    this._promised = null;
     this._timeout = timeout;
-    this._timer = null;
-    this.requestTime = null;
-    this.resultTime = null;
-    this.value = null;
   }
 
   private _onReject(error: Error): void {
