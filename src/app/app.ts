@@ -29,6 +29,7 @@ export const app = async (): Promise<void> => {
   const { countedLevels, counter, logger, logicReasoningMemory, memory } =
     await import('./logging.js');
   const { persistence } = await import('./persistence.js');
+  const { timeZone } = await import('./timings.js');
 
   const { system: _system } = await import('./tree/system.js');
 
@@ -152,8 +153,8 @@ export const app = async (): Promise<void> => {
       generalRouter,
       webApi.router,
       httpHooks(serialization),
-      logRouter('/log', memory),
-      logRouter('/logic-reasoning', logicReasoningMemory),
+      logRouter('/log', memory, timeZone),
+      logRouter('/logic-reasoning', logicReasoningMemory, timeZone),
     ],
     ['/health', '/log', '/logic-reasoning', '/metrics'],
   );

@@ -29,7 +29,11 @@ const getEntries = (memory: LogMemory, cursor: string | undefined) => {
 };
 
 /** Offers what is kept in `memory`. */
-export const logRouter = (path: string, memory: LogMemory): Router => {
+export const logRouter = (
+  path: string,
+  memory: LogMemory,
+  timeZone?: string,
+): Router => {
   const router = new Router();
 
   router.get(path, validate({ query: Query }), ({ query }, response) => {
@@ -37,7 +41,10 @@ export const logRouter = (path: string, memory: LogMemory): Router => {
       getEntries(memory, query.cursor).map(([id, { date, ...entry }]) => [
         id,
         {
-          date: { date: date.toLocaleString('de-DE'), epoch: date.getTime() },
+          date: {
+            date: date.toLocaleString('de-DE', { timeZone }),
+            epoch: date.getTime(),
+          },
           ...entry,
         },
       ]),
