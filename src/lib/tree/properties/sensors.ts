@@ -305,7 +305,9 @@ export const timeSeries = <U extends string | undefined>(
       main: getter(
         ValueType.NUMBER,
         new ReadOnlyProxyObservable(rollingMean, (value) =>
-          value ? round(value, 4) : null,
+          typeof value === 'number' && !Number.isNaN(value)
+            ? round(value, 4)
+            : null,
         ),
         unit,
       ),
@@ -315,7 +317,9 @@ export const timeSeries = <U extends string | undefined>(
       main: getter(
         ValueType.NUMBER,
         new ReadOnlyProxyObservable(rollingMedian, (value) =>
-          value ? round(value, 4) : null,
+          typeof value === 'number' && !Number.isNaN(value)
+            ? round(value, 4)
+            : null,
         ),
         unit,
       ),
