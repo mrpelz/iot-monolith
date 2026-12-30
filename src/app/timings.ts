@@ -4,6 +4,15 @@ import { Schedule } from '../lib/schedule.js';
 import { Timings } from '../lib/tree/properties/sensors.js';
 import { logger } from './logging.js';
 
+/**
+ * For everything meant to happen at a certain time of day.
+ *
+ * Do not set the time zone of the process (`TZ`) instead: `ModifiableDate`
+ * calculates with local time, so when changing to winter time the schedules
+ * below would stand still for an hour.
+ */
+export const timeZone = 'Europe/Berlin';
+
 export const every5Seconds = new Schedule(
   logger,
   () => new ModifiableDate().ceil(Unit.SECOND, 5).date,

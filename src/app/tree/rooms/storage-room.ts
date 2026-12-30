@@ -4,6 +4,7 @@ import { epochs } from '@mrpelz/modifiable-date';
 import { ReadOnlyProxyObservable } from '@mrpelz/observable';
 import { BooleanState } from '@mrpelz/observable/state';
 
+import { getLocalHour } from '../../../lib/local-time.js';
 import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { TCPClient } from '../../../lib/tcp-client.js';
 import { bareDevice } from '../../../lib/tree/devices/bare-device.js';
@@ -43,6 +44,7 @@ import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger } from '../../logging.js';
 import { notify } from '../../ntfy.js';
+import { timeZone } from '../../timings.js';
 import { ev1527Transport, rfBridge } from '../../tree/bridges.js';
 import { automatedInputLogic } from '../../util.js';
 import { trackedRoom } from '../floorplan-tracker.js';
@@ -52,6 +54,13 @@ const WASHER_DRYER_DEBUG_CONNECT = false;
 const WIIM_OFFICE_BASE_URL = 'https://wiim-office.lan.wurstsalat.cloud';
 const WASHER_DRYER_NOTIFICATION_URL = 'https://cdn.zeyel.net/washer_done.mp3';
 const WASHER_DRYER_NOTIFICATION_LENGTH_MS = 45000;
+
+/** no sound between 23:00 and 07:00 */
+const isQuietTime = () => {
+  const hour = getLocalHour(timeZone);
+
+  return hour >= 23 || hour < 7;
+};
 
 const wiimOfficeVolumeUrl = new URL(
   '/httpapi.asp?command=setPlayerCmd:vol:30',
@@ -389,8 +398,7 @@ const $init: InitFunction = (room, introspection) => {
     if (ceilingLight.main.setState.value) return;
 
     // do not run if night
-    const now = new Date();
-    if (now.getHours() > 23 || now.getHours() < 6) return;
+    if (isQuietTime()) return;
 
     washerDryerNotification.set(true, origin);
   });
@@ -409,8 +417,7 @@ const $init: InitFunction = (room, introspection) => {
     if (ceilingLight.main.setState.value) return;
 
     // do not run if night
-    const now = new Date();
-    if (now.getHours() > 23 || now.getHours() < 6) return;
+    if (isQuietTime()) return;
 
     washerDryerNotification.set(true, origin);
   });
