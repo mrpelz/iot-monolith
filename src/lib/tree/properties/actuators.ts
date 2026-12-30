@@ -384,7 +384,9 @@ export const outputNgDimmableRGB = <T extends string>(
       offTimer.state,
     ),
   );
-  setState.observe((value) => offTimer.state[value ? 'start' : 'stop']());
+  setState.observe(({ b, g, r }) =>
+    offTimer.state[b || g || r ? 'start' : 'stop'](),
+  );
 
   const $init: InitFunction = (self, introspection) => {
     const { mainReference } = introspection.getObject(self) ?? {};
