@@ -1,7 +1,8 @@
 import { safeAsync } from '@mrpelz/misc-utils/async';
-import { epochs, ModifiableDate, Unit } from '@mrpelz/modifiable-date';
+import { epochs } from '@mrpelz/modifiable-date';
 
 import { ExternalStateSettableScheduled } from '../../../lib/items/external-state.js';
+import { getNextLocalHour } from '../../../lib/local-time.js';
 import { makeCustomStringLogger } from '../../../lib/logging.js';
 import { Schedule } from '../../../lib/schedule.js';
 import { ev1527WindowSensor } from '../../../lib/tree/devices/ev1527-window-sensor.js';
@@ -23,7 +24,7 @@ import { door } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger } from '../../logging.js';
-import { every5Seconds, every30Seconds } from '../../timings.js';
+import { every5Seconds, every30Seconds, timeZone } from '../../timings.js';
 import { automatedInputLogic, manualInputLogic } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
 import { trackedRoom } from '../floorplan-tracker.js';
@@ -137,22 +138,8 @@ export const logic = {
     [instances.wallswitchFrontLeft],
     epochs.minute * 5,
     undefined,
-    new Schedule(
-      context.logger,
-      (last) =>
-        new ModifiableDate(last)
-          //                           UTC
-          .forwardUntil({ [Unit.HOUR]: 6 })
-          .truncateTo(Unit.HOUR).date,
-    ),
-    new Schedule(
-      context.logger,
-      (last) =>
-        new ModifiableDate(last)
-          //                           UTC
-          .forwardUntil({ [Unit.HOUR]: 23 })
-          .truncateTo(Unit.HOUR).date,
-    ),
+    new Schedule(context.logger, () => getNextLocalHour(timeZone, 7)),
+    new Schedule(context.logger, () => getNextLocalHour(timeZone, 0)),
   ),
   ceilingLightLogic: manualInputLogic(groups.ceilingLight, [
     instances.wallswitchBack,
