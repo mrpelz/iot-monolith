@@ -64,6 +64,7 @@ export class UDPTransport extends Transport {
   private readonly _keepAlive: number;
   private readonly _log: Logger;
   private _messageIncomingSequence = 0;
+  private _messageIncomingTime = 0;
 
   private readonly _messageOutgoingSequence = new RollingNumber(
     ...NUMBER_RANGES.uint[1],
@@ -109,17 +110,23 @@ export class UDPTransport extends Transport {
 
   /**
    * manage sequence number to check from incoming messages
+   *
+   * Refuses copies and what is older than the last message accepted. Numbers
+   * start over after 255, so up to 127 ahead is newer and the rest is older.
+   * After a while without an accepted message any number is fine, because a
+   * device begins anew when restarted.
    */
   private _checkIncomingSequence(sequence: number) {
-    if (this._messageIncomingSequence === 0xff && sequence !== 0) {
-      return false;
-    }
+    const now = Date.now();
 
-    if (sequence < this._messageIncomingSequence) {
-      return false;
-    }
+    const distance = (sequence - this._messageIncomingSequence + 0x100) % 0x100;
+    const isNewer = distance > 0 && distance < 0x80;
+    const isSilent = now - this._messageIncomingTime >= this._keepAlive;
+
+    if (!isNewer && !isSilent) return false;
 
     this._messageIncomingSequence = sequence;
+    this._messageIncomingTime = now;
 
     return true;
   }
