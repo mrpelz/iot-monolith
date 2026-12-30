@@ -197,22 +197,3 @@ export const markObjectKeysExcludedFromMatch = <
 
   return result;
 };
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const roomDevices = match({} as const, excludePattern, {
-  foo: 'bar',
-  zaz: { $exclude: true, boo: 'bah', doo: 'bull' },
-} as const);
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const roomDevicesII = match(
-  {} as const,
-  excludePattern,
-  markObjectKeysExcludedFromMatch(
-    {
-      foo: 'bar',
-      zaz: { boo: 'bah', doo: 'bull' },
-    } as const,
-    'zaz',
-  ),
-);

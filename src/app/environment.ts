@@ -20,14 +20,12 @@ const Environment = z.object({
   JOURNAL_STREAM: z.string().optional(),
   /** from 0 (emergency) to 7 (debug) */
   LOG_LEVEL: z.coerce.number().int().min(0).max(7).optional(),
-  LOG_TELEGRAM: z.stringbool().default(false),
   NODE_ENV: z.string().optional(),
   PERSISTENCE_PATH: z.string(),
   PJLINK_PASSWORD: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65_535).default(1337),
   /** detected from the terminal if left out */
   STDOUT_PRETTIFY: z.stringbool().optional(),
-  TELEGRAM_TOKEN: z.string().optional(),
 });
 
 const environment = (() => {
@@ -51,9 +49,7 @@ export const connectExcept = environment.CONNECT_EXCEPT;
 export const isJournald = Boolean(environment.JOURNAL_STREAM);
 export const isProd = environment.NODE_ENV === 'production';
 export const logLevel = environment.LOG_LEVEL;
-export const logTelegram = environment.LOG_TELEGRAM;
 export const peristencePath = environment.PERSISTENCE_PATH;
 export const pjlinkPassword = environment.PJLINK_PASSWORD;
 export const port = environment.PORT;
 export const stdoutPrettify = environment.STDOUT_PRETTIFY;
-export const telegramToken = environment.TELEGRAM_TOKEN;
