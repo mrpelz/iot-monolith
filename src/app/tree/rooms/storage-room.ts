@@ -72,6 +72,18 @@ const agent = new Agent({
   rejectUnauthorized: false,
 });
 
+// without a listener for `error`, an unreachable device would end the process
+const requestWiim = (url: URL) => {
+  const request = get(url, { agent, timeout: epochs.second }, (response) =>
+    response.resume(),
+  );
+
+  request.on('timeout', () => request.destroy(new Error('timed out')));
+  request.on('error', (cause) =>
+    logger.error(new Error(`cannot reach "${url.host}"`, { cause })),
+  );
+};
+
 const washerSocket = new TCPClient(
   'storageroom-washerdryerbridge.lan.wurstsalat.cloud',
   1338,
@@ -408,22 +420,18 @@ const $init: InitFunction = (room, introspection) => {
   washerDryerNotification.observe((value, _observer, _changed, origin) => {
     clearTimeout(notificationPlayTimeout);
 
-    try {
-      if (!value) {
-        get(wiimOfficeStopUrl, { agent, timeout: epochs.second });
-        return;
-      }
-
-      get(wiimOfficeVolumeUrl, { agent, timeout: epochs.second });
-      get(wiimOfficePlayUrl, { agent, timeout: epochs.second });
-
-      notificationPlayTimeout = setTimeout(
-        () => washerDryerNotification.set(false, origin),
-        WASHER_DRYER_NOTIFICATION_LENGTH_MS,
-      );
-    } catch {
-      clearTimeout(notificationPlayTimeout);
+    if (!value) {
+      requestWiim(wiimOfficeStopUrl);
+      return;
     }
+
+    requestWiim(wiimOfficeVolumeUrl);
+    requestWiim(wiimOfficePlayUrl);
+
+    notificationPlayTimeout = setTimeout(
+      () => washerDryerNotification.set(false, origin),
+      WASHER_DRYER_NOTIFICATION_LENGTH_MS,
+    );
   });
 
   floorplanTracker.registerDoor('storageRoom', door_.open.state);
