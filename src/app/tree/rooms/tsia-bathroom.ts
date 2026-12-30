@@ -183,7 +183,7 @@ export const scenes = {
     const { altitude } = sunPosition();
 
     if (isNight(altitude)) {
-      if (devices.nightLight.device.online.main.state.value) {
+      if (devices.leds.device.online.main.state.value) {
         scenes.nightLighting.main.setState.set(true);
 
         return;

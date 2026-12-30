@@ -625,7 +625,7 @@ const $init: InitFunction = async (room, introspection) => {
     const { altitude } = sunPosition();
 
     if (isNight(altitude)) {
-      if (devices.nightLight.device.online.main.state.value) {
+      if (devices.leds.device.online.main.state.value) {
         setMain(nightLighting, true, () =>
           l(
             `${p(nightLighting)} was turned on because sun elevation is ${altitude}`,
