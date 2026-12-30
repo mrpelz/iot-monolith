@@ -410,7 +410,7 @@ export const logic = {
 
       automationEnableManualState.observe((value) => {
         if (!value) {
-          if (timerAutomation.state.isEnabled) {
+          if (timerAutomation.state.isEnabled.value) {
             l(
               `${p(automationEnableManual)} turned off with timer enabled, (re)starting ${p(timerAutomation)}`,
             );

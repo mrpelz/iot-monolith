@@ -421,7 +421,7 @@ export const automatedInputLogic = (
 
     automationEnableManualState.observe((value) => {
       if (!value) {
-        if (timerAutomation.state.isEnabled) {
+        if (timerAutomation.state.isEnabled.value) {
           l(
             `${p(
               automationEnableManual,
