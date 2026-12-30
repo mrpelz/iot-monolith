@@ -232,7 +232,12 @@ export const automatedInputLogic = (
     automationEnablePermanentState,
   );
 
-  const automationEnableScheduledState = new BooleanState(true);
+  // when starting between the two, the one coming next tells which one was last
+  const nextEnable = automationEnableSchedule?.nextExecution.value;
+  const nextDisable = automationDisableSchedule?.nextExecution.value;
+  const automationEnableScheduledState = new BooleanState(
+    !nextEnable || !nextDisable || nextDisable < nextEnable,
+  );
   const automationEnableScheduled = getter(
     ValueType.BOOLEAN,
     new ReadOnlyObservable(automationEnableScheduledState),
