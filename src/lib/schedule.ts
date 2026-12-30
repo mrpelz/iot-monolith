@@ -49,14 +49,15 @@ export class Schedule {
   }
 
   private _run() {
-    try {
-      for (const task of this._tasks) {
+    for (const task of this._tasks) {
+      // one failing task must not keep the ones after it from running
+      try {
         task(this._previousExecution);
-      }
-    } catch (_error) {
-      const error = new Error('task error', { cause: _error });
+      } catch (_error) {
+        const error = new Error('task error', { cause: _error });
 
-      this._log.error(error);
+        this._log.error(error);
+      }
     }
   }
 
@@ -70,7 +71,7 @@ export class Schedule {
 
     if (!nextExecution || nextExecution.getTime() < now) {
       this._log.notice(
-        'next execution missing or not in the future, rescheduling to run again in five minutes',
+        'next execution missing or not in the future, rescheduling to run again in one minute',
       );
 
       this._timeout = setTimeout(

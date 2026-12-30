@@ -94,6 +94,19 @@ describe('Schedule', () => {
     expect(task).toHaveBeenCalledTimes(2);
   });
 
+  test('runs the remaining tasks after one has thrown', () => {
+    const task = jest.fn();
+    const schedule = new Schedule(logger, every5Seconds);
+    schedule.addTask(() => {
+      throw new Error('test');
+    });
+    schedule.addTask(task);
+
+    jest.advanceTimersByTime(10_000);
+
+    expect(task).toHaveBeenCalledTimes(2);
+  });
+
   test('waits longer than a timeout can last', () => {
     const task = jest.fn();
     const date = new Date(Date.now() + 60 * epochs.day);
