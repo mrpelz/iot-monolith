@@ -90,8 +90,8 @@ export const properties = {
         const [error1, isOn] = await safeAsync(response.json());
         return error1 ? ExternalStateSettableScheduled.doNotSet : isOn === 1;
       },
-      async (value, actualValue) => {
-        if (!context.connect || value === actualValue) return;
+      async (value) => {
+        if (!context.connect) return;
 
         await safeAsync(
           fetch(new URL(value ? '/cgi/on' : '/cgi/off', KIOSK_BASE_URL), {

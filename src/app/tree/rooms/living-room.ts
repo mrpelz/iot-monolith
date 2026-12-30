@@ -111,8 +111,8 @@ export const properties = {
       ValueType.BOOLEAN,
       new ExternalStateSettable(
         false,
-        async (value, actualValue) => {
-          if (!avrSocket.isConnected.value || value === actualValue) return;
+        async (value) => {
+          if (!avrSocket.isConnected.value) return;
 
           avrSocket.write(value ? 'ZMON\r' : 'ZMOFF\r', 'ascii');
         },
@@ -166,8 +166,8 @@ export const properties = {
           );
           return error1 ? ExternalStateSettableScheduled.doNotSet : isOn;
         },
-        async (value, actualValue) => {
-          if (!context.connect || value === actualValue) return;
+        async (value) => {
+          if (!context.connect) return;
 
           await safeAsync(
             fetch(new URL(value ? '/on' : '/off', INFOSCREEN_BASE_URL), {
@@ -211,10 +211,10 @@ export const properties = {
             }
           }
         },
-        async (value, actualValue) => {
-          if (!context.connect || value === actualValue) return;
+        async (value) => {
+          if (!context.connect) return;
 
-          pjlinkProjector?.power(value ? 'on' : 'off');
+          await pjlinkProjector?.power(value ? 'on' : 'off');
         },
         every5Seconds,
         every30Seconds,
