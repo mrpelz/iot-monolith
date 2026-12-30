@@ -161,7 +161,6 @@ export class TCPClient extends Duplex {
       // An error passed to `callback` would destroy this stream for good, the
       // socket itself reports it too and is replaced by the next `_connect()`.
       this._socket.write(chunk, encoding, () => callback());
-      this._lastInteraction.set(Date.now());
     } else {
       this._writeQueue.push({ callback, chunk, encoding });
     }

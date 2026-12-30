@@ -2,10 +2,12 @@ import { once } from 'node:events';
 import { AddressInfo, createServer, Server, Socket } from 'node:net';
 
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
+import { sleep } from '@mrpelz/misc-utils/sleep';
 
 import { TCPClient } from './tcp-client.js';
 
 const RECONNECTION_DELAY = 50;
+const MAX_SILENCE = 500;
 
 let client: TCPClient;
 let server: Server;
@@ -26,7 +28,7 @@ beforeEach(async () => {
   await once(server, 'listening');
 
   const { port } = server.address() as AddressInfo;
-  client = new TCPClient('127.0.0.1', port, RECONNECTION_DELAY);
+  client = new TCPClient('127.0.0.1', port, RECONNECTION_DELAY, MAX_SILENCE);
 });
 
 afterEach(() => {
@@ -70,5 +72,31 @@ describe('TCPClient', () => {
     await expect(once(newSocket, 'data')).resolves.toEqual([
       Buffer.from('received'),
     ]);
+  });
+
+  test('connects again if nothing is received, no matter what is sent', async () => {
+    await client.connect();
+
+    const reconnection = nextConnection();
+    const polling = setInterval(() => client.write('?'), 20);
+
+    await reconnection;
+    clearInterval(polling);
+  });
+
+  test('stays connected as long as there are answers', async () => {
+    const connections: Socket[] = [];
+    server.on('connection', (socket) => {
+      connections.push(socket);
+      socket.on('data', (data) => socket.write(data));
+    });
+    client.on('data', () => undefined);
+
+    await client.connect();
+    const polling = setInterval(() => client.write('?'), 20);
+    await sleep(MAX_SILENCE * 2);
+    clearInterval(polling);
+
+    expect(connections).toHaveLength(1);
   });
 });
