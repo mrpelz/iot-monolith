@@ -467,7 +467,9 @@ export class Device<T extends Transport = Transport> {
         if (suppressErrors) {
           resolve(emptyBuffer);
         } else {
-          this._log.error(error);
+          // keepalive requests are the ones ignoring offline state, a device that
+          // is away would cause one error per second
+          if (!ignoreOffline) this._log.error(error);
           reject(error);
         }
       };

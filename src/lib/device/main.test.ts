@@ -12,7 +12,7 @@ import { ESPNow } from '../events/esp-now.js';
 import { Ev1527Button } from '../events/ev1527-button.js';
 import { Input } from '../events/input.js';
 import { Rf433 } from '../events/rf433.js';
-import { makeLogger } from '../logging.js';
+import { LogMemory, makeLogger } from '../logging.js';
 import { Hello } from '../services/hello.js';
 import { ESPNowTransport } from '../transport/esp-now.js';
 import { Ev1527Transport } from '../transport/ev1527.js';
@@ -68,6 +68,22 @@ describe('keepalive', () => {
     await goOnline(context);
 
     expect(context.device.isOnline.value).toBe(true);
+  });
+
+  test('logs no error while there is no answer', async () => {
+    const memory = new LogMemory(100);
+    const device = new Device(
+      makeLogger([{ level: 'error', stream: memory }]),
+      new TestTransport(),
+    );
+    const service = device.addService(new Hello());
+
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(memory.getEntries()).toHaveLength(0);
+
+    // other requests still do
+    await expect(service.request()).rejects.toThrow('device is not online');
+    expect(memory.getEntries()).toHaveLength(1);
   });
 
   test('puts device offline after the third missed answer', async () => {
