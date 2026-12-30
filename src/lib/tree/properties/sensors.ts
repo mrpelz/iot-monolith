@@ -923,13 +923,13 @@ export const motionHMMDGuarded = (
   const cumulativeHMMDTriggers = new Observable(0);
 
   motionHMMD_.state.observe((value, _observer, _changed, origin) => {
-    if (triggerAfterCumulativeHMMDTriggers.value) {
-      cumulativeHMMDTriggers.set(cumulativeHMMDTriggers.value + 1);
-    }
-
     resetTimer.state.start();
 
     if (value) {
+      if (triggerAfterCumulativeHMMDTriggers.value) {
+        cumulativeHMMDTriggers.set(cumulativeHMMDTriggers.value + 1);
+      }
+
       if (
         bypassTimer.state.isActive.value ||
         (triggerAfterCumulativeHMMDTriggers.value &&
