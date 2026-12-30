@@ -3,10 +3,12 @@ import { BooleanState } from '@mrpelz/observable/state';
 
 import { Indicator, IndicatorMode } from '../services/indicator.js';
 import { Output as OutputService } from '../services/output.js';
+import { repeatRequest } from './repeat.js';
 
 export class Output {
   private readonly _actualState = new Observable<boolean | null>(null);
   private readonly _indicator?: Indicator;
+  private _requestCount = 0;
   private readonly _service: OutputService;
 
   readonly $exclude = true as const;
@@ -33,14 +35,17 @@ export class Output {
   }
 
   private async _set(on: boolean, skipIndicator = false) {
-    const success = await (async () => {
-      try {
-        await this._service.request(on);
-        return true;
-      } catch {
-        return false;
-      }
-    })();
+    this._requestCount += 1;
+    const count = this._requestCount;
+    const isLatest = () => count === this._requestCount;
+
+    const success = await repeatRequest(
+      () => this._service.request(on),
+      () => isLatest() && this._service.isOnline.value,
+    );
+
+    // the newer request tells the state
+    if (!isLatest()) return;
 
     if (success) {
       this._success(on, skipIndicator);

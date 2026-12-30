@@ -22,10 +22,12 @@ import {
   OutputIndicator,
   universalIndicatorBlink,
 } from './output-ng-binary.js';
+import { repeatRequest } from './repeat.js';
 
 export class OutputDimmableRGB {
   private readonly _actualState = new Observable<RGB | null>(null);
   private readonly _animationState = new EnumState(AnimationState, 'STATIC');
+  private _requestCount = 0;
   private readonly _setState: Observable<RGB | null>;
 
   readonly $exclude = true as const;
@@ -69,7 +71,16 @@ export class OutputDimmableRGB {
     );
   }
 
-  private async _set(request: OutputDimmableRGBRequest, skipIndicator = false) {
+  /** animations are not repeated, they would start anew */
+  private async _set(
+    request: OutputDimmableRGBRequest,
+    skipIndicator = false,
+    isAnimation = false,
+  ) {
+    this._requestCount += 1;
+    const count = this._requestCount;
+    const isLatest = () => count === this._requestCount;
+
     this._animationState.set(
       request.iterations === ITERATE_INFINITE
         ? 'INFINITE'
@@ -78,9 +89,15 @@ export class OutputDimmableRGB {
           : 'STATIC',
     );
 
-    const [error] = await safeAsync(this._service.request(request));
+    const success = await repeatRequest(
+      () => this._service.request(request),
+      () => !isAnimation && isLatest() && this._service.isOnline.value,
+    );
 
-    if (error) {
+    // the newer request tells the state
+    if (!isLatest()) return;
+
+    if (!success) {
       this._unknown();
       return;
     }
@@ -124,7 +141,7 @@ export class OutputDimmableRGB {
     }, true);
 
     this._setState.set(null);
-    await this._set(value);
+    await this._set(value, undefined, true);
 
     return promise;
   }

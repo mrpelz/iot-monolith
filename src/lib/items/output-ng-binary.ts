@@ -15,6 +15,7 @@ import {
 } from '../services/output-ng-binary.js';
 import { OutputDimmable } from './output-ng-dimmable.js';
 import { OutputDimmableRGB } from './output-ng-dimmable-rgb.js';
+import { repeatRequest } from './repeat.js';
 
 export type OutputIndicator = OutputBinary | OutputDimmable | OutputDimmableRGB;
 
@@ -40,6 +41,7 @@ export const universalIndicatorBlink = async (
 export class OutputBinary {
   private readonly _actualState = new Observable<boolean | null>(null);
   private readonly _animationState = new EnumState(AnimationState, 'STATIC');
+  private _requestCount = 0;
   private readonly _setState: Observable<boolean | null>;
 
   readonly $exclude = true as const;
@@ -80,7 +82,16 @@ export class OutputBinary {
     );
   }
 
-  private async _set(request: OutputBinaryRequest, skipIndicator = false) {
+  /** animations are not repeated, they would start anew */
+  private async _set(
+    request: OutputBinaryRequest,
+    skipIndicator = false,
+    isAnimation = false,
+  ) {
+    this._requestCount += 1;
+    const count = this._requestCount;
+    const isLatest = () => count === this._requestCount;
+
     this._animationState.set(
       request.iterations === ITERATE_INFINITE
         ? 'INFINITE'
@@ -89,9 +100,15 @@ export class OutputBinary {
           : 'STATIC',
     );
 
-    const [error] = await safeAsync(this._service.request(request));
+    const success = await repeatRequest(
+      () => this._service.request(request),
+      () => !isAnimation && isLatest() && this._service.isOnline.value,
+    );
 
-    if (error) {
+    // the newer request tells the state
+    if (!isLatest()) return;
+
+    if (!success) {
       this._unknown();
       return;
     }
@@ -128,7 +145,7 @@ export class OutputBinary {
     }, true);
 
     this._setState.set(null);
-    await this._set(value);
+    await this._set(value, undefined, true);
 
     return promise;
   }

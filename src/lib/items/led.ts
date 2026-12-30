@@ -8,12 +8,14 @@ import { BooleanProxyState } from '@mrpelz/observable/state';
 
 import { Indicator, IndicatorMode } from '../services/indicator.js';
 import { Led as LedService } from '../services/led.js';
+import { repeatRequest } from './repeat.js';
 
 const MAX_DUTY_CYCLE = 255;
 
 export class Led {
   private readonly _actualBrightness = new Observable<number | null>(null);
   private readonly _indicator?: Indicator;
+  private _requestCount = 0;
   private readonly _service: LedService;
   private readonly _setBrightness = new Observable(0);
 
@@ -61,14 +63,17 @@ export class Led {
   }
 
   private async _set(brightness: number, skipIndicator = false) {
-    const success = await (async () => {
-      try {
-        await this._service.request(gammaCorrect(brightness, MAX_DUTY_CYCLE));
-        return true;
-      } catch {
-        return false;
-      }
-    })();
+    this._requestCount += 1;
+    const count = this._requestCount;
+    const isLatest = () => count === this._requestCount;
+
+    const success = await repeatRequest(
+      () => this._service.request(gammaCorrect(brightness, MAX_DUTY_CYCLE)),
+      () => isLatest() && this._service.isOnline.value,
+    );
+
+    // the newer request tells the state
+    if (!isLatest()) return;
 
     if (success) {
       this._success(brightness, skipIndicator);
