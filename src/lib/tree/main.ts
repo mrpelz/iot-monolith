@@ -14,6 +14,9 @@ export const DEFAULT_MATCH_DEPTH = 50 as 7;
 export const excludePattern = { $exclude: true as const };
 export type TExclude = typeof excludePattern;
 
+/** LEDs of a device showing its own state, not meant for lighting */
+export const indicatorPattern = { $indicator: true as const };
+
 export type SymbolizedAny = unknown;
 export const any = Symbol('any') as SymbolizedAny;
 export type SymbolizedBigint = bigint;
@@ -141,7 +144,8 @@ export const match = <
   D extends number = typeof DEFAULT_MATCH_DEPTH,
 >(
   pattern: P,
-  exclude: E,
+  /** one pattern or several ones */
+  exclude: E | readonly E[],
   root: R,
   depth = DEFAULT_MATCH_DEPTH as D,
   limitToPlainObjects = true,
@@ -153,7 +157,11 @@ export const match = <
     : undefined;
 
   if (!root_) return [];
-  if (isObject(exclude) && isLocalMatch(exclude, root_)) return [];
+
+  const excludes = Array.isArray(exclude) ? exclude : [exclude];
+  if (excludes.some((item) => isObject(item) && isLocalMatch(item, root_))) {
+    return [];
+  }
 
   const localMatch = isLocalMatch(pattern, root_) ? [root] : [];
 

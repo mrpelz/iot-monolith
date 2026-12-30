@@ -18,6 +18,8 @@ const request = new MappedStruct({
 export type IndicatorRequest = TStruct<typeof request>;
 
 export class Indicator extends Service<null, IndicatorRequest> {
+  readonly $indicator = true as const;
+
   constructor(index: number) {
     super(Buffer.from([0xc0, index]));
   }

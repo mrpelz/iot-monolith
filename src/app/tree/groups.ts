@@ -1,4 +1,8 @@
-import { excludePattern, match } from '../../lib/tree/main.js';
+import {
+  excludePattern,
+  indicatorPattern,
+  match,
+} from '../../lib/tree/main.js';
 import { outputGrouping } from '../../lib/tree/properties/actuators.js';
 import { inputGrouping } from '../../lib/tree/properties/sensors.js';
 import { context } from '../context.js';
@@ -7,6 +11,8 @@ import { properties as kitchenProperties } from './rooms/kitchen.js';
 import { properties as livingRoomProperties } from './rooms/living-room.js';
 import { properties as officeProperties } from './rooms/office.js';
 
+const excludeIndicators = [excludePattern, indicatorPattern];
+
 export const allThings = (async () => {
   const { wurstHome } = await import('./system.js');
 
@@ -14,7 +20,7 @@ export const allThings = (async () => {
     context,
     [
       match({ $: 'output' as const }, excludePattern, wurstHome),
-      match({ $: 'led' as const }, excludePattern, wurstHome),
+      match({ $: 'led' as const }, excludeIndicators, wurstHome),
     ].flat(),
     'output',
   );
@@ -34,7 +40,7 @@ export const allLights = (async () => {
         excludePattern,
         wurstHome,
       ),
-      match({ $: 'led' as const }, excludePattern, wurstHome),
+      match({ $: 'led' as const }, excludeIndicators, wurstHome),
     ].flat(),
     'lighting',
   );

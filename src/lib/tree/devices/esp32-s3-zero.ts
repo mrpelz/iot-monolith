@@ -3,6 +3,7 @@
 import { UDPDevice } from '../../device/udp.js';
 import { Context } from '../context.js';
 import { ipDevice } from '../elements/device.js';
+import { indicatorPattern } from '../main.js';
 import {
   outputNgBuzzer,
   outputNgDimmable,
@@ -19,17 +20,17 @@ export const esp32s3zero = (
 
   const device = new UDPDevice(logger, host, port);
 
-  const indicatorRGB0 = outputNgDimmableRGB(context, device, 0, 'indicator');
+  const indicatorRGB0 = {
+    ...indicatorPattern,
+    ...outputNgDimmableRGB(context, device, 0, 'indicator'),
+  };
 
   return {
     $noMainReference: true as const,
-    buzzer0: outputNgBuzzer(
-      context,
-      device,
-      0,
-      'indicator',
-      indicatorRGB0.state,
-    ),
+    buzzer0: {
+      ...indicatorPattern,
+      ...outputNgBuzzer(context, device, 0, 'indicator', indicatorRGB0.state),
+    },
     device: ipDevice(
       context,
       device,

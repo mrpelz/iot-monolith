@@ -4,6 +4,7 @@ import { UDPDevice } from '../../device/udp.js';
 import { Indicator } from '../../services/indicator.js';
 import { Context } from '../context.js';
 import { ipDevice } from '../elements/device.js';
+import { indicatorPattern } from '../main.js';
 import { led, outputNgDimmable } from '../properties/actuators.js';
 
 export const h801 = (
@@ -40,19 +41,19 @@ export const h801Ng = (
 
   const device = new UDPDevice(logger, host, port);
 
-  const indicatorR = outputNgDimmable(context, device, 0, 'indicator');
+  const indicatorR = {
+    ...indicatorPattern,
+    ...outputNgDimmable(context, device, 0, 'indicator'),
+  };
 
   return {
     $noMainReference: true as const,
     device: ipDevice(context, device, false, indicatorR.state, initiallyOnline),
     indicatorR,
-    indicatorG: outputNgDimmable(
-      context,
-      device,
-      1,
-      'indicator',
-      indicatorR.state,
-    ),
+    indicatorG: {
+      ...indicatorPattern,
+      ...outputNgDimmable(context, device, 1, 'indicator', indicatorR.state),
+    },
     ledR: outputNgDimmable(context, device, 2, 'lighting', indicatorR.state),
     ledG: outputNgDimmable(context, device, 3, 'lighting', indicatorR.state),
     ledB: outputNgDimmable(context, device, 4, 'lighting', indicatorR.state),

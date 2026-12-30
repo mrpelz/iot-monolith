@@ -6,6 +6,7 @@ import {
   anyNumber,
   anyString,
   excludePattern,
+  indicatorPattern,
   isLocalMatch,
   isValueType,
   markObjectKeysExcludedFromMatch,
@@ -50,6 +51,20 @@ describe('match', () => {
       led0,
       led1,
     ]);
+  });
+
+  test('leaves out what matches one of several patterns', () => {
+    const indicator = { ...indicatorPattern, $: 'led' as const, index: 3 };
+
+    expect(
+      match({ $: 'led' as const }, [excludePattern, indicatorPattern], {
+        ...root,
+        indicator,
+      }),
+    ).toEqual([led0, led1]);
+    expect(
+      match({ $: 'led' as const }, excludePattern, { ...root, indicator }),
+    ).toEqual([led0, led1, indicator]);
   });
 
   test('stops at the given depth', () => {
