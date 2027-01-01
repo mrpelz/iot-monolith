@@ -9,7 +9,7 @@
       "version": "11.1.0",
       "license": "UNLICENSED",
       "dependencies": {
-        "@mrpelz/api-docs": "7.37.0",
+        "@mrpelz/api-docs": "7.38.0",
         "@mrpelz/misc-utils": "7.36.2",
         "@mrpelz/modifiable-date": "7.36.2",
         "@mrpelz/observable": "7.36.2",
@@ -1940,9 +1940,9 @@
       "license": "MIT"
     },
     "node_modules/@mrpelz/api-docs": {
-      "version": "7.37.0",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/api-docs/-/@mrpelz/api-docs-7.37.0.tgz",
-      "integrity": "sha1-uDv4GtoYtfWCSax4iMaLZfx7DxA=",
+      "version": "7.38.0",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/131/packages/npm/@mrpelz/api-docs/-/@mrpelz/api-docs-7.38.0.tgz",
+      "integrity": "sha1-lDppb0afjRo6w/UQU+InwhvaqTM=",
       "dependencies": {
         "zod-openapi": "6.0.3"
       },
