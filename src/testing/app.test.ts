@@ -486,6 +486,7 @@ describe('documentation', () => {
       ['/health', ['get']],
       ['/metrics', ['get']],
       ['/version', ['get']],
+      ['/diagnostics', ['get']],
       ['/api/hierarchy', ['get']],
       ['/api/values', ['get']],
       ['/api/stream', ['get']],
@@ -503,6 +504,7 @@ describe('documentation', () => {
     const document = await getJson<OpenApi>('/openapi.json');
     const { reference } = setterBoolean.state;
 
+    await check(document, '/diagnostics');
     await check(document, '/api/hierarchy');
     await check(document, '/api/stream', 426);
     await check(document, '/api/values');
@@ -540,6 +542,21 @@ describe('documentation', () => {
       },
     });
   });
+});
+
+test('/diagnostics', async () => {
+  const { startedAt, ...rest } =
+    await getJson<Record<string, unknown>>('/diagnostics');
+
+  expect(rest).toEqual({
+    connect: false,
+    connectExcept: [],
+    isProduction: false,
+    logLevel: 'info',
+    node: process.version,
+    version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+  });
+  expect(new Date(String(startedAt)).getTime()).toBeLessThan(Date.now());
 });
 
 describe('/hooks', () => {

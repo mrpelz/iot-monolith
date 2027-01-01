@@ -49,12 +49,11 @@ export const counter = new LogCounter();
 export const memory = new LogMemory(MAX_ENTRIES);
 export const logicReasoningMemory = new LogMemory(MAX_ENTRIES);
 
+export const primaryLevel: Level =
+  levels[logLevel ?? syslogLevels[isProd ? 'notice' : 'info']] ?? 'debug';
+
 export const logger = makeLogger([
-  {
-    level:
-      levels[logLevel ?? syslogLevels[isProd ? 'notice' : 'info']] ?? 'debug',
-    stream: primaryStream,
-  },
+  { level: primaryLevel, stream: primaryStream },
   { level: 'notice', stream: memory },
   { level: 'notice', stream: counter },
   { level: 'logicReasoning', stream: logicReasoningMemory },

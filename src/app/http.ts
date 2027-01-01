@@ -4,6 +4,7 @@ import { register } from 'prom-client';
 import { Router } from 'websocket-express';
 
 import { allowMethods } from '../lib/http/server.js';
+import { Diagnostics, diagnostics } from './diagnostics.js';
 import { version } from './environment.js';
 
 /** what is asked by the infrastructure around the application */
@@ -39,10 +40,23 @@ describeRoute(generalRouter, 'get', '/version', {
   summary: 'running version',
 });
 
+generalRouter.get('/diagnostics', (_request, response) => {
+  response.json(diagnostics);
+});
+describeRoute(generalRouter, 'get', '/diagnostics', {
+  description:
+    'Only contains what does not change while the application is running.',
+  responses: { 200: { description: 'diagnostics', schema: Diagnostics } },
+  summary: 'how the application is running',
+});
+
 // browsers ask for it on their own, not worth an error
 generalRouter.get('/favicon.ico', (_request, response) => {
   response.status(404).end();
 });
 describeRoute(generalRouter, 'get', '/favicon.ico', null);
 
-generalRouter.all(['/health', '/metrics', '/version'], allowMethods('GET'));
+generalRouter.all(
+  ['/diagnostics', '/health', '/metrics', '/version'],
+  allowMethods('GET'),
+);
