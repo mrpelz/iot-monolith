@@ -4,9 +4,13 @@ import { ValueType } from '../../lib/tree/main.js';
 import { InitFunction } from '../../lib/tree/operations/init.js';
 import { connect } from '../environment.js';
 import { floorplanTracker as floorplanTracker_ } from '../floorplan-tracker.js';
+import { sonninstraße16 } from './system.js';
 
 const $init: InitFunction = async () => {
   if (!connect) return;
+
+  const sunElevation = sonninstraße16.sunElevation.main.state;
+  floorplanTracker_.registerSun(sunElevation);
 
   floorplanTracker_.start();
 };
@@ -98,6 +102,10 @@ export const trackedRoom = (name: string) => {
     lastExit: getter(ValueType.RAW, roomState.lastExit),
     members: getter(ValueType.NUMBER, roomState.members),
     motion: getter(ValueType.RAW, roomState.motion),
+    occupancyCorrelationId: getter(
+      ValueType.STRING,
+      roomState.occupancyCorrelationId,
+    ),
     occupied: getter(ValueType.BOOLEAN, roomState.occupied),
     people: getter(ValueType.RAW, roomState.people),
     seen: getter(ValueType.NUMBER, roomState.seen),
@@ -111,6 +119,10 @@ export const trackedSubarea = (room: string, area: string) => {
 
   return {
     motion: getter(ValueType.RAW, subareaState.motion),
+    occupancyCorrelationId: getter(
+      ValueType.STRING,
+      subareaState.occupancyCorrelationId,
+    ),
     occupied: getter(ValueType.BOOLEAN, subareaState.occupied),
     people: getter(ValueType.RAW, subareaState.people),
     since: getter(ValueType.NUMBER, subareaState.since, 'date'),
@@ -136,6 +148,10 @@ export const floorplanTracker = {
     lastArrival: getter(ValueType.RAW, homeState.lastArrival),
     lastDeparture: getter(ValueType.RAW, homeState.lastDeparture),
     members: getter(ValueType.RAW, homeState.members),
+    occupancyCorrelationId: getter(
+      ValueType.STRING,
+      homeState.occupancyCorrelationId,
+    ),
     unknown: getter(ValueType.NUMBER, homeState.unknown),
   },
   people: {

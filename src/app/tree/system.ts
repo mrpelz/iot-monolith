@@ -69,7 +69,7 @@ const firstFloor: {
   tsiaBedroom,
 };
 
-const sonninstraße16: {
+export const sonninstraße16: {
   $: 'sonninstraße16';
   entryDoor: typeof hallwayProperties.door;
   firstFloor: typeof firstFloor;

@@ -266,4 +266,123 @@ describe('FloorplanTracker', () => {
       },
     ]);
   });
+
+  test('tells the tracker about a light, and what it was switched for', async () => {
+    const isOn = new Observable<boolean | null>(null);
+    const room = tracker.observeRoom('livingRoom');
+    const light = tracker.registerLight(
+      'livingRoom',
+      new ReadOnlyObservable(isOn),
+    );
+
+    send(full);
+    await until(room.occupied, true);
+    const correlationId = room.occupancyCorrelationId.value;
+    expect(correlationId).toBe(full.rooms.livingRoom.occupancyCorrelationId);
+
+    light.because(correlationId);
+    isOn.set(true);
+    // at the wall
+    isOn.set(false);
+    await handled();
+
+    expect(received).toEqual([
+      expect.objectContaining({ state: 'unknown' }),
+      {
+        correlationId,
+        kind: 'light',
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        req_id: 2,
+        room: 'livingRoom',
+        state: 'on',
+        type: 'hint',
+      },
+      {
+        kind: 'light',
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        req_id: 3,
+        room: 'livingRoom',
+        state: 'off',
+        type: 'hint',
+      },
+    ]);
+  });
+
+  test('says again what a light was switched for after a reconnect', async () => {
+    const isOn = new Observable<boolean | null>(true);
+    const light = tracker.registerLight('bath', new ReadOnlyObservable(isOn));
+
+    light.because('bath:empty:1');
+    isOn.set(false);
+    // it cannot be reached for a moment, and is as it was then
+    isOn.set(null);
+    isOn.set(false);
+    await handled();
+
+    received = [];
+    socket.terminate();
+    await until(tracker.connected, false);
+    await until(tracker.connected, true);
+    await handled();
+
+    expect(received).toEqual([
+      expect.objectContaining({ correlationId: 'bath:empty:1', state: 'off' }),
+    ]);
+  });
+
+  test('forgets what a light was to be switched for if it does not change', async () => {
+    const isOn = new Observable<boolean | null>(true);
+    const light = tracker.registerLight('bath', new ReadOnlyObservable(isOn));
+    const now = jest.spyOn(Date, 'now');
+
+    light.because('bath:empty:1');
+    now.mockReturnValue(Date.now() + 11_000);
+    isOn.set(false);
+    now.mockRestore();
+    await handled();
+
+    expect(received).toHaveLength(2);
+    expect(received[1]).not.toHaveProperty('correlationId');
+  });
+
+  test('updates the correlation id before what it belongs to', async () => {
+    const { livingRoom } = full.rooms;
+    const ids: unknown[] = [];
+
+    send(full);
+    await handled();
+
+    const home = tracker.observeHome();
+    const room = tracker.observeRoom('livingRoom');
+    home.anyone.observe(() => ids.push(home.occupancyCorrelationId.value));
+    room.occupied.observe(() => ids.push(room.occupancyCorrelationId.value));
+
+    send({
+      full: false,
+      home: { ...full.home, anyone: false, occupancyCorrelationId: 'home:2' },
+      rooms: {
+        livingRoom: {
+          ...livingRoom,
+          occupancyCorrelationId: 'livingRoom:2',
+          occupied: false,
+        },
+      },
+      type: 'automation',
+    });
+    await handled();
+
+    expect(ids).toEqual(['home:2', 'livingRoom:2']);
+  });
+
+  test('tells the tracker where the sun is', async () => {
+    const elevation = new Observable<number | null>(-4.2);
+    tracker.registerSun(new ReadOnlyObservable(elevation));
+    elevation.set(null);
+    await handled();
+
+    expect(received).toEqual([
+      expect.objectContaining({ elevation: -4.2, kind: 'sun', type: 'hint' }),
+      expect.objectContaining({ elevation: null, kind: 'sun', type: 'hint' }),
+    ]);
+  });
 });

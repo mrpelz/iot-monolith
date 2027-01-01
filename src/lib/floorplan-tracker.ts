@@ -1,5 +1,6 @@
 import { objectKeys } from '@mrpelz/misc-utils/oop';
 import {
+  AnyReadOnlyObservable,
   Observable,
   type Observer,
   ReadOnlyObservable,
@@ -108,6 +109,8 @@ const RoomState = z.object({
   lastExit: orNull(Who),
   members: z.number(),
   motion: orNull(Motion),
+  /** a new one whenever `occupied` changes: for `because()` of a light switched for that reason */
+  occupancyCorrelationId: orNull(z.string()),
   /** null: cannot be said (between 20 % and 50 %) */
   occupied: orNull(z.boolean()),
   people: z.array(RoomPerson),
@@ -119,6 +122,7 @@ const RoomState = z.object({
 const SubareaState = z.object({
   confidence: z.number(),
   motion: orNull(Motion),
+  occupancyCorrelationId: orNull(z.string()),
   occupied: orNull(z.boolean()),
   people: z.array(RoomPerson),
   since: orNull(z.number()),
@@ -130,6 +134,8 @@ const HomeState = z.object({
   lastArrival: orNull(Who),
   lastDeparture: orNull(Who),
   members: z.array(z.string()),
+  /** a new one whenever `anyone` changes */
+  occupancyCorrelationId: orNull(z.string()),
   unknown: z.number(),
 });
 const CameraState = z.object({
@@ -208,18 +214,27 @@ type Message = z.infer<typeof Message>;
 
 /** every field as its own observable (reporting only its own changes), and `state`: all of it at once; null: unknown */
 export type Observables<T> = {
-  readonly [K in keyof T]-?: ReadOnlyObservable<T[K] | null>;
-} & { readonly state: ReadOnlyObservable<T | null> };
+  readonly [K in keyof T]-?: AnyReadOnlyObservable<T[K] | null>;
+} & { readonly state: AnyReadOnlyObservable<T | null> };
 
-type Registered = RegisteredSensor & { observer: Observer };
-type RegisteredSensor = {
-  kind: 'away' | 'door' | 'motion';
-  observable: ReadOnlyObservable<boolean | null>;
-  target: string;
+/** what a sensor says, as the tracker wants to be told (`null`: nothing to say) */
+type Hint = Record<string, unknown> & {
+  kind: 'away' | 'door' | 'light' | 'motion' | 'sun';
+};
+type Registered = { observer: Observer; send: () => void };
+
+export type RegisteredLight = Observer & {
+  /**
+   * to be called right before switching this light because of what the tracker says, with the `occupancyCorrelationId`
+   * acted on. The light's next change (within 10 s) is then reported as caused by it, any other change is not
+   */
+  because: (occupancyCorrelationId: string | null) => void;
 };
 
 // A field name of the tracker's protocol that is not camelCase: sent exactly as the tracker spells it
 const REQ_ID = 'req_id';
+/** how long after `because()` a light may take to change */
+const BECAUSE_MS = 10_000;
 
 type Group = {
   fields: Map<string, Observable<unknown>>;
@@ -227,6 +242,8 @@ type Group = {
   state: Observable<unknown>;
 };
 
+const isId = (field: string): boolean => field.endsWith('CorrelationId');
+const onOff = (value: boolean): string => (value ? 'on' : 'off');
 const sameJson = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -306,7 +323,7 @@ export class FloorplanTracker {
       this._kick();
       // what every sensor says now (the tracker may have restarted)
       for (const sensor of this._sensors.values()) {
-        this._sendSensor(sensor, sensor.observable.value);
+        sensor.send();
       }
     });
     socket.on('message', (data, isBinary) => {
@@ -360,17 +377,20 @@ export class FloorplanTracker {
   ): Observables<T> {
     const value = lookup() as Record<string, unknown> | null;
     const group: Group = {
+      // (ids first: whoever is told of a change finds the id that belongs to it)
       fields: new Map(
-        keys.map((k) => [
-          k,
-          new Observable<unknown>(value ? (value[k] ?? null) : null),
-        ]),
+        [...keys.filter((k) => isId(k)), ...keys.filter((k) => !isId(k))].map(
+          (k) => [
+            k,
+            new Observable<unknown>(value ? (value[k] ?? null) : null),
+          ],
+        ),
       ),
       lookup,
       state: new Observable<unknown>(value),
     };
     this._groups.add(group);
-    const out: Record<string, ReadOnlyObservable<unknown>> = {
+    const out: Record<string, AnyReadOnlyObservable<unknown>> = {
       state: new ReadOnlyObservable(group.state),
     };
     for (const [k, o] of group.fields) out[k] = new ReadOnlyObservable(o);
@@ -408,15 +428,19 @@ export class FloorplanTracker {
     return null;
   }
 
-  private _register(sensor: RegisteredSensor): Observer {
-    const key = `${sensor.kind}:${sensor.target}`;
+  /** `key`: `<kind>:<target>`; whatever was registered by it before is replaced */
+  private _register<T>(
+    key: string,
+    observable: AnyReadOnlyObservable<T>,
+    hint: (value: T) => Hint | null,
+  ): Observer {
     this._sensors.get(key)?.observer.remove();
     const entry = {
-      ...sensor,
-      observer: sensor.observable.observe((v) => this._sendSensor(entry, v)),
+      observer: observable.observe((v) => this._sendHint(hint(v))),
+      send: () => this._sendHint(hint(observable.value)),
     };
     this._sensors.set(key, entry);
-    this._sendSensor(entry, sensor.observable.value);
+    entry.send();
     return {
       remove: () => {
         entry.observer.remove();
@@ -433,16 +457,8 @@ export class FloorplanTracker {
     return true;
   }
 
-  private _sendSensor(sensor: RegisteredSensor, value: boolean | null): void {
-    if (value === null) return; // unknown: the tracker keeps what it knows
-    const { kind, target } = sensor;
-    const onOff = value ? 'on' : 'off';
-    const hint = {
-      away: { person: target, state: onOff },
-      door: { door: target, state: value ? 'open' : 'closed' },
-      motion: { room: target, state: onOff },
-    }[kind];
-    this._send({ ...hint, kind, type: 'hint' });
+  private _sendHint(hint: Hint | null): void {
+    if (hint) this._send({ ...hint, type: 'hint' });
   }
 
   private _set(observable: Observable<unknown>, value: unknown): void {
@@ -505,6 +521,7 @@ export class FloorplanTracker {
         'lastArrival',
         'lastDeparture',
         'members',
+        'occupancyCorrelationId',
         'unknown',
       ],
       () => this._entry('home', ''),
@@ -512,7 +529,7 @@ export class FloorplanTracker {
   }
 
   /** everyone a camera sees right now, named or not; null while not connected */
-  observePeople(): ReadOnlyObservable<TrackedPerson[] | null> {
+  observePeople(): AnyReadOnlyObservable<TrackedPerson[] | null> {
     return new ReadOnlyObservable(this._people);
   }
 
@@ -564,6 +581,7 @@ export class FloorplanTracker {
         'lastExit',
         'members',
         'motion',
+        'occupancyCorrelationId',
         'occupied',
         'people',
         'seen',
@@ -577,7 +595,14 @@ export class FloorplanTracker {
   /** a sub-area of a room, e.g. `observeSubarea('livingRoom', 'sofa')` */
   observeSubarea(room: string, area: string): Observables<SubareaState> {
     return this._group<SubareaState>(
-      ['confidence', 'motion', 'occupied', 'people', 'since'],
+      [
+        'confidence',
+        'motion',
+        'occupancyCorrelationId',
+        'occupied',
+        'people',
+        'since',
+      ],
       () => this._entry('subareas', `${room}:${area}`),
     );
   }
@@ -585,25 +610,71 @@ export class FloorplanTracker {
   /** something that knows a member or guest is not here (e.g. a phone's region): true away, false it says nothing, null unknown (not sent) */
   registerAway(
     person: string,
-    observable: ReadOnlyObservable<boolean | null>,
+    observable: AnyReadOnlyObservable<boolean | null>,
   ): Observer {
-    return this._register({ kind: 'away', observable, target: person });
+    return this._register(`away:${person}`, observable, (value) =>
+      value === null ? null : { kind: 'away', person, state: onOff(value) },
+    );
   }
 
   /** a door's state for the tracker from a sensor: true open, false closed, null unknown (not sent) */
   registerDoor(
     door: string,
-    observable: ReadOnlyObservable<boolean | null>,
+    observable: AnyReadOnlyObservable<boolean | null>,
   ): Observer {
-    return this._register({ kind: 'door', observable, target: door });
+    return this._register(`door:${door}`, observable, (value) =>
+      value === null
+        ? null
+        : { door, kind: 'door', state: value ? 'open' : 'closed' },
+    );
+  }
+
+  /** a room's light for the tracker, all its lamps together: true any of them is on, false none is, null unknown (sent, too) */
+  registerLight(
+    room: string,
+    observable: AnyReadOnlyObservable<boolean | null>,
+  ): RegisteredLight {
+    let cause: { id: string; until: number } | null = null;
+    /** the state it was last known to be in, and what for */
+    let correlationId: string | null = null;
+    let known: boolean | null = null;
+    const observer = this._register(`light:${room}`, observable, (value) => {
+      if (value !== null && value !== known) {
+        correlationId = cause && Date.now() < cause.until ? cause.id : null;
+        cause = null;
+        known = value;
+      }
+      return {
+        ...(value !== null && correlationId !== null && { correlationId }),
+        kind: 'light',
+        room,
+        state: value === null ? 'unknown' : onOff(value),
+      };
+    });
+    return {
+      because: (id) => {
+        cause = id === null ? null : { id, until: Date.now() + BECAUSE_MS };
+      },
+      remove: () => observer.remove(),
+    };
   }
 
   /** a motion sensor for the tracker: `room`, or a sub-area `<room>:<area>`; true motion, false none, null unknown */
   registerMotion(
     room: string,
-    observable: ReadOnlyObservable<boolean | null>,
+    observable: AnyReadOnlyObservable<boolean | null>,
   ): Observer {
-    return this._register({ kind: 'motion', observable, target: room });
+    return this._register(`motion:${room}`, observable, (value) =>
+      value === null ? null : { kind: 'motion', room, state: onOff(value) },
+    );
+  }
+
+  /** how many degrees the sun is above the horizon (below: negative), null unknown (sent, too) */
+  registerSun(observable: AnyReadOnlyObservable<number | null>): Observer {
+    return this._register('sun', observable, (elevation) => ({
+      elevation,
+      kind: 'sun',
+    }));
   }
 
   /**

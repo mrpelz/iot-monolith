@@ -70,6 +70,7 @@
           "since": 1797867980000,
           "state": "off"
         },
+        "occupancyCorrelationId": "livingRoom:occupied:1797867980000",
         "occupied": true,
         "people": [
           {
@@ -98,6 +99,7 @@
         "lastExit": null,
         "members": 0,
         "motion": null,
+        "occupancyCorrelationId": "bath:unknown:1797867980000",
         "occupied": null,
         "people": [],
         "seen": 0,
@@ -112,6 +114,7 @@
           "since": 1797867980000,
           "state": "off"
         },
+        "occupancyCorrelationId": "livingRoom:sofa:occupied:1797867980000",
         "occupied": true,
         "people": [],
         "since": 1797867980000
@@ -257,6 +260,7 @@
       },
       "lastDeparture": null,
       "members": ["Alex"],
+      "occupancyCorrelationId": "home:occupied:1797867980000",
       "unknown": 0
     },
     "cameras": {
