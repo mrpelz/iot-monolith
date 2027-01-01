@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { RawData, WebSocket } from 'ws';
+import { z } from 'zod';
 
 import { WEB_API_UUID } from '../lib/api/main.js';
 import {
@@ -429,6 +430,115 @@ describe('/api/stream', () => {
       await close();
     }
     expect(await getValue(WEB_API_UUID)).toBe(0);
+  });
+});
+
+describe('documentation', () => {
+  type Response = {
+    content?: Record<string, { schema?: object }>;
+  };
+
+  type OpenApi = {
+    components: { schemas: Record<string, object> };
+    info: { version: string };
+    paths: Record<
+      string,
+      Record<string, { responses: Record<string, Response> }>
+    >;
+  };
+
+  /** checks a real answer with what the document says about it */
+  const check = async (
+    { components, paths }: OpenApi,
+    location: string,
+    status = 200,
+  ) => {
+    const response = await request(location);
+    expect(response.status).toBe(status);
+
+    const [name = ''] = location.split('?');
+    const { content = {} } = paths[name]?.get?.responses[status] ?? {};
+    const [[contentType, { schema }] = ['', {}]] = Object.entries(content);
+    expect(response.headers.get('content-type')).toContain(contentType);
+
+    if (contentType !== 'application/json' || !schema) return;
+
+    // `z.fromJSONSchema` only knows references within a schema
+    const text = JSON.stringify({ ...schema, $defs: components.schemas });
+    const { error } = z
+      .fromJSONSchema(
+        JSON.parse(text.replaceAll('#/components/schemas/', '#/$defs/')),
+      )
+      .safeParse(await response.json());
+    expect(error).toBeUndefined();
+  };
+
+  test('covers all routes', async () => {
+    const { info, paths } = await getJson<OpenApi>('/openapi.json');
+
+    const version = await request('/version');
+    expect(info.version).toBe(await version.text());
+    expect(
+      Object.entries(paths).map(([name, item]) => [name, Object.keys(item)]),
+    ).toEqual([
+      ['/asyncapi.json', ['get']],
+      ['/openapi.json', ['get']],
+      ['/health', ['get']],
+      ['/metrics', ['get']],
+      ['/version', ['get']],
+      ['/api/hierarchy', ['get']],
+      ['/api/values', ['get']],
+      ['/api/stream', ['get']],
+      ['/hooks', ['get', 'post']],
+      ['/log', ['get']],
+      ['/logic-reasoning', ['get']],
+    ]);
+
+    // routes without a description are logged
+    const output = app.getOutput();
+    expect(output).not.toContain('described');
+  });
+
+  test('is right about what is answered', async () => {
+    const document = await getJson<OpenApi>('/openapi.json');
+    const { reference } = setterBoolean.state;
+
+    await check(document, '/api/hierarchy');
+    await check(document, '/api/stream', 426);
+    await check(document, '/api/values');
+    await check(document, '/asyncapi.json');
+    await check(document, '/health');
+    await check(document, '/hooks', 400);
+    await check(document, '/hooks?id=nope', 404);
+    await check(document, `/hooks?id=${reference}`);
+    await check(document, '/log');
+    await check(document, '/log?cursor=nope', 500);
+    await check(document, '/logic-reasoning');
+    await check(document, '/metrics');
+    await check(document, '/openapi.json');
+    await check(document, '/version');
+  });
+
+  test('has the WebSocket with its query and both directions', async () => {
+    expect(await getJson('/asyncapi.json')).toMatchObject({
+      channels: {
+        api_stream: {
+          address: '/api/stream',
+          bindings: {
+            ws: {
+              query: {
+                properties: { count: { default: true, type: 'boolean' } },
+              },
+            },
+          },
+          messages: { ping: {}, pong: {}, set: {}, update: {} },
+        },
+      },
+      operations: {
+        api_stream_receive: { action: 'receive' },
+        api_stream_send: { action: 'send' },
+      },
+    });
   });
 });
 

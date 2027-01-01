@@ -3,6 +3,7 @@ import { Observable } from '@mrpelz/observable';
 import { collectDefaultMetrics } from 'prom-client';
 
 import { WebApi } from '../lib/api/main.js';
+import { docsRouter } from '../lib/http/docs.js';
 import { logRouter } from '../lib/http/log.js';
 import { startHttpServer } from '../lib/http/server.js';
 import { httpHooks } from '../lib/http-hooks.js';
@@ -150,11 +151,22 @@ export const app = async (): Promise<void> => {
     logger,
     port,
     [
+      docsRouter(logger, {
+        description:
+          'Interactions are the values of the hierarchy (`/api/hierarchy`), each of them has an id. Methods which are not available are answered with status 405.',
+        title: 'iot-monolith',
+        version,
+      }),
       generalRouter,
       webApi.router,
       httpHooks(serialization),
-      logRouter('/log', memory, timeZone),
-      logRouter('/logic-reasoning', logicReasoningMemory, timeZone),
+      logRouter('/log', 'log messages in memory', memory, timeZone),
+      logRouter(
+        '/logic-reasoning',
+        'why automations did something, or did not',
+        logicReasoningMemory,
+        timeZone,
+      ),
     ],
     ['/health', '/log', '/logic-reasoning', '/metrics'],
   );

@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/naming-convention */
+import { describeRoute } from '@mrpelz/api-docs';
 import { AnyWritableObservable } from '@mrpelz/observable';
 import { NullState } from '@mrpelz/observable/state';
 import { Response, text } from 'express';
@@ -5,6 +7,7 @@ import validate from 'express-zod-safe';
 import { Router } from 'websocket-express';
 import { z } from 'zod';
 
+import { errorContent } from './http/docs.js';
 import {
   BadRequestError,
   MethodNotAllowedError,
@@ -34,9 +37,24 @@ const USAGE = [
 ];
 
 const Query = z.object({
-  follow: z.stringbool().default(false),
-  id: z.string().optional(),
+  follow: z.stringbool().default(false).meta({
+    description: 'keep the response open and add a line for each new value',
+  }),
+  id: z.string().optional().meta({
+    description:
+      'id of an interaction, i.e. `reference` of `state` or `setState` in the hierarchy; explains how to use this if left out',
+  }),
 });
+
+const responses = {
+  200: {
+    contentType: 'text/plain',
+    description:
+      'value as JSON, followed by a line break; empty if the interaction only reports events',
+  },
+  400: errorContent('no id or a value of the wrong type'),
+  404: errorContent('no interaction with this id'),
+};
 
 export const httpHooks = (serialization: Serialization<object>): Router => {
   const getInteraction = (id: string | undefined) => {
@@ -87,6 +105,11 @@ export const httpHooks = (serialization: Serialization<object>): Router => {
     ({ query: { follow, id } }, response) =>
       sendValue(getInteraction(id), follow, response),
   );
+  describeRoute(router, 'get', PATH_HOOKS, {
+    query: Query,
+    responses,
+    summary: 'read an interaction',
+  });
 
   router.post(
     PATH_HOOKS,
@@ -113,6 +136,15 @@ export const httpHooks = (serialization: Serialization<object>): Router => {
       sendValue(interaction, follow, response);
     },
   );
+  describeRoute(router, 'post', PATH_HOOKS, {
+    // sent as text, which has to be JSON
+    body: z
+      .unknown()
+      .meta({ description: 'new value, its type depends on the interaction' }),
+    query: Query,
+    responses: { ...responses, 405: errorContent('interaction is read-only') },
+    summary: 'write an interaction',
+  });
   router.all(PATH_HOOKS, allowMethods('GET', 'POST'));
 
   return router;

@@ -1,9 +1,12 @@
+/* eslint-disable @typescript-eslint/naming-convention */
+import { describeRoute } from '@mrpelz/api-docs';
 import { Observable, ReadOnlyObservable } from '@mrpelz/observable';
 import { Timer } from '@mrpelz/observable/timer';
 import { Router } from 'websocket-express';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
+import { errorContent } from '../http/docs.js';
 import { UpgradeRequiredError } from '../http/error.js';
 import { allowMethods } from '../http/server.js';
 import { Logger } from '../logging.js';
@@ -19,12 +22,26 @@ const PATH_VALUES = '/api/values';
 const WEBSOCKET_PING_INTERVAL = 5000;
 
 const StreamQuery = z.object({
-  /** whether the client is part of `streamCount` */
-  count: z.stringbool().default(true),
+  count: z.stringbool().default(true).meta({
+    description: 'whether the client is counted as one which is connected',
+  }),
 });
 
-/** id of an interaction and its new value */
-const StreamMessage = Json.pipe(z.tuple([z.string(), z.unknown()]));
+const Update = z
+  .tuple([z.string(), z.unknown()])
+  .meta({ description: 'id of an interaction and its new value' });
+const StreamMessage = Json.pipe(Update);
+
+const Hierarchy = z
+  .looseObject({
+    $id: z.string(),
+    $path: z.array(z.union([z.string(), z.number()])).optional(),
+  })
+  .meta({ description: 'an object of the hierarchy, with others inside' });
+
+const Values = z
+  .record(z.string(), z.unknown())
+  .meta({ description: 'value of each interaction by its id' });
 
 export class WebApi {
   private readonly _log: Logger;
@@ -46,11 +63,19 @@ export class WebApi {
       response.type('json').send(hierarchy);
     });
     this.router.all(PATH_HIERARCHY, allowMethods('GET'));
+    describeRoute(this.router, 'get', PATH_HIERARCHY, {
+      responses: { 200: { description: 'hierarchy', schema: Hierarchy } },
+      summary: 'everything there is, without values',
+    });
 
     this.router.get(PATH_VALUES, (_request, response) => {
       response.json(this._getValues());
     });
     this.router.all(PATH_VALUES, allowMethods('GET'));
+    describeRoute(this.router, 'get', PATH_VALUES, {
+      responses: { 200: { description: 'values', schema: Values } },
+      summary: 'current values of all interactions',
+    });
 
     this.router.ws(PATH_STREAM, async ({ query }, response) => {
       const { data, success } = StreamQuery.safeParse(query);
@@ -66,6 +91,33 @@ export class WebApi {
       throw new UpgradeRequiredError('only available as WebSocket');
     });
     this.router.all(PATH_STREAM, allowMethods('GET'));
+    describeRoute(this.router, 'get', PATH_STREAM, {
+      responses: { 426: errorContent('only available as WebSocket') },
+      summary: 'WebSocket, see the AsyncAPI document',
+    });
+    describeRoute(this.router, 'ws', PATH_STREAM, {
+      description:
+        'Clients which do not answer a ping for 25 seconds are disconnected.',
+      query: StreamQuery,
+      receives: {
+        ping: {
+          contentType: 'text/plain',
+          description: `\`${WEB_API_UUID}\`, answered with the same`,
+        },
+        set: { description: 'write an interaction', schema: Update },
+      },
+      sends: {
+        pong: {
+          contentType: 'text/plain',
+          description: `\`${WEB_API_UUID}\`, as answer to the same`,
+        },
+        update: {
+          description: `an interaction has a new value; \`${WEB_API_UUID}\` as id is the number of connected clients`,
+          schema: Update,
+        },
+      },
+      summary: 'values of all interactions in real time',
+    });
   }
 
   private _getValues() {
