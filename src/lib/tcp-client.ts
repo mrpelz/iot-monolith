@@ -69,6 +69,15 @@ export class TCPClient extends Duplex {
 
     this._socket.on('connect', () => {
       this._isConnecting = false;
+
+      // `disconnect()` was called in the meantime
+      if (!this._shouldBeConnected) {
+        this._cleanupSocket();
+        resolve();
+
+        return;
+      }
+
       this._isConnected.set(true);
 
       this._lastInteraction.set(Date.now());

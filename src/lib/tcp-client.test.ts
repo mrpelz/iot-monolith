@@ -99,4 +99,15 @@ describe('TCPClient', () => {
 
     expect(connections).toHaveLength(1);
   });
+
+  test('does not connect anymore if disconnected while connecting', async () => {
+    const states: boolean[] = [];
+    client.isConnected.observe((isConnected) => states.push(isConnected));
+
+    const connecting = client.connect();
+    client.disconnect();
+    await connecting;
+
+    expect(states).toEqual([]);
+  });
 });
