@@ -50,6 +50,7 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@mrpelz/api-docs": "7.37.0",
     "@mrpelz/misc-utils": "7.36.2",
     "@mrpelz/modifiable-date": "7.36.2",
     "@mrpelz/observable": "7.36.2",
