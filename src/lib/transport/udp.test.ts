@@ -2,7 +2,6 @@ import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
-import { sleep } from '@mrpelz/misc-utils/sleep';
 
 import { Device, Event } from '../device/main.js';
 import { makeLogger } from '../logging.js';
@@ -29,9 +28,13 @@ afterEach(() => {
 
 /**
  * Sends one message for each sequence number and returns the ones accepted.
- * There is a longer pause between groups.
+ * There is a longer pause between groups, apart from that the clock stands still.
  */
 const receive = async (...groups: number[][]) => {
+  const clock = jest.spyOn(Date, 'now');
+  let now = Date.now();
+  clock.mockImplementation(() => now);
+
   const server = createSocket('udp4').bind(0, '127.0.0.1');
   await once(server, 'listening');
 
@@ -45,24 +48,35 @@ const receive = async (...groups: number[][]) => {
   const device = new Device(logger, transport);
 
   const accepted: number[] = [];
-  device
-    .addEvent(new Event<Buffer>(Buffer.of(EVENT)))
-    .observable.observe((payload) => accepted.push(...payload));
+  const { observable: event } = device.addEvent(
+    new Event<Buffer>(Buffer.of(EVENT)),
+  );
+  event.observe((payload) => accepted.push(...payload));
 
   transport.connect();
   // the first keepalive tells the address
   const [, { address, port }] = await once(server, 'message');
 
-  for (const [index, sequences] of groups.entries()) {
-    // eslint-disable-next-line no-await-in-loop
-    if (index) await sleep(SILENCE);
+  for (const sequences of groups) {
+    now += SILENCE;
 
-    for (const sequence of sequences) {
+    // always accepted, so everything before has arrived as well
+    const last = ((sequences.at(-1) ?? 0) + 1) % 256;
+
+    for (const sequence of [...sequences, last]) {
       server.send(Buffer.of(sequence, 0, EVENT, sequence), port, address);
     }
 
     // eslint-disable-next-line no-await-in-loop
-    await sleep(50);
+    await new Promise<void>((resolve) => {
+      const observer = event.observe((payload) => {
+        if (payload.at(0) !== last) return;
+
+        observer.remove();
+        accepted.pop();
+        resolve();
+      });
+    });
   }
 
   transport.disconnect();

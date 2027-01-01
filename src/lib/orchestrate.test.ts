@@ -1,9 +1,30 @@
-import { describe, expect, test } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals';
 import { Observable } from '@mrpelz/observable';
 
 import { orchestrate, Orchestration } from './orchestrate.js';
 
 const STEP = 50;
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+/** lets time pass until it has ended, the clock only moves from timer to timer */
+const finish = async (promise: Promise<void>) => {
+  await jest.runAllTimersAsync();
+  await promise;
+};
 
 /** how long each value lasted, in steps; the last one has no end */
 const run = async (orchestration: Orchestration<number>) => {
@@ -11,21 +32,21 @@ const run = async (orchestration: Orchestration<number>) => {
   const state = new Observable(0);
   state.observe((value) => changes.push([value, Date.now()]));
 
-  await orchestrate(orchestration)(state);
+  await finish(orchestrate(orchestration)(state));
 
   return changes.map(([value, time], index) => {
     const next = changes[index + 1];
 
-    return [value, next ? Math.round((next[1] - time) / STEP) : undefined];
+    return [value, next && (next[1] - time) / STEP];
   });
 };
 
 /** how long two values take, in steps */
 const getDuration = async (includeEndSleep: boolean) => {
   const start = Date.now();
-  await orchestrate([STEP, [1, 2]])(new Observable(0), includeEndSleep);
+  await finish(orchestrate([STEP, [1, 2]])(new Observable(0), includeEndSleep));
 
-  return Math.round((Date.now() - start) / STEP);
+  return (Date.now() - start) / STEP;
 };
 
 describe('orchestrate', () => {
