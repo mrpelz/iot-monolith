@@ -1,12 +1,12 @@
 {
   "name": "@iot/iot-monolith",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@iot/iot-monolith",
-      "version": "11.1.0",
+      "version": "11.2.0",
       "license": "UNLICENSED",
       "dependencies": {
         "@mrpelz/api-docs": "7.38.0",
