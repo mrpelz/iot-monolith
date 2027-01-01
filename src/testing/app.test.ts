@@ -443,7 +443,14 @@ describe('documentation', () => {
     info: { version: string };
     paths: Record<
       string,
-      Record<string, { responses: Record<string, Response> }>
+      Record<
+        string,
+        {
+          operationId: string;
+          responses: Record<string, Response>;
+          tags: string[];
+        }
+      >
     >;
   };
 
@@ -479,25 +486,31 @@ describe('documentation', () => {
     const version = await request('/version');
     expect(info.version).toBe(await version.text());
     expect(
-      Object.entries(paths).map(([name, item]) => [name, Object.keys(item)]),
+      Object.entries(paths).flatMap(([name, operations]) =>
+        Object.entries(operations).map(
+          ([method, { operationId, tags }]) =>
+            `${tags} ${operationId}: ${method} ${name}`,
+        ),
+      ),
     ).toEqual([
-      ['/asyncapi.json', ['get']],
-      ['/openapi.json', ['get']],
-      ['/health', ['get']],
-      ['/metrics', ['get']],
-      ['/version', ['get']],
-      ['/diagnostics', ['get']],
-      ['/api/hierarchy', ['get']],
-      ['/api/values', ['get']],
-      ['/api/stream', ['get']],
-      ['/hooks', ['get', 'post']],
-      ['/log', ['get']],
-      ['/logic-reasoning', ['get']],
+      'general getHealth: get /health',
+      'general getMetrics: get /metrics',
+      'general getVersion: get /version',
+      'general getDiagnostics: get /diagnostics',
+      'api getHierarchy: get /api/hierarchy',
+      'api getValues: get /api/values',
+      'api getStream: get /api/stream',
+      'hooks readInteraction: get /hooks',
+      'hooks writeInteraction: post /hooks',
+      'log getLog: get /log',
+      'log getLogicReasoning: get /logic-reasoning',
+      'documentation getAsyncApi: get /asyncapi.json',
+      'documentation getOpenApi: get /openapi.json',
     ]);
 
-    // routes without a description are logged
+    // routes without a description and ambiguous IDs are logged
     const output = app.getOutput();
-    expect(output).not.toContain('described');
+    expect(output).not.toMatch(/described|used as ID/);
   });
 
   test('is right about what is answered', async () => {
@@ -524,7 +537,7 @@ describe('documentation', () => {
   test('has the WebSocket with its query and both directions', async () => {
     expect(await getJson('/asyncapi.json')).toMatchObject({
       channels: {
-        api_stream: {
+        streamValues: {
           address: '/api/stream',
           bindings: {
             ws: {
@@ -534,11 +547,12 @@ describe('documentation', () => {
             },
           },
           messages: { ping: {}, pong: {}, set: {}, update: {} },
+          tags: [{ name: 'api' }],
         },
       },
       operations: {
-        api_stream_receive: { action: 'receive' },
-        api_stream_send: { action: 'send' },
+        streamValues_receive: { action: 'receive' },
+        streamValues_send: { action: 'send' },
       },
     });
   });

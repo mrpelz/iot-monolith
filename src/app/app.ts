@@ -151,22 +151,33 @@ export const app = async (): Promise<void> => {
     logger,
     port,
     [
+      generalRouter,
+      webApi.router,
+      httpHooks(serialization),
+      logRouter(
+        '/log',
+        {
+          id: 'getLog',
+          summary: 'log messages in memory',
+        },
+        memory,
+        timeZone,
+      ),
+      logRouter(
+        '/logic-reasoning',
+        {
+          id: 'getLogicReasoning',
+          summary: 'why automations did something, or did not',
+        },
+        logicReasoningMemory,
+        timeZone,
+      ),
       docsRouter(logger, {
         description:
           'Interactions are the values of the hierarchy (`/api/hierarchy`), each of them has an id. Methods which are not available are answered with status 405.',
         title: 'iot-monolith',
         version,
       }),
-      generalRouter,
-      webApi.router,
-      httpHooks(serialization),
-      logRouter('/log', 'log messages in memory', memory, timeZone),
-      logRouter(
-        '/logic-reasoning',
-        'why automations did something, or did not',
-        logicReasoningMemory,
-        timeZone,
-      ),
     ],
     ['/health', '/log', '/logic-reasoning', '/metrics'],
   );

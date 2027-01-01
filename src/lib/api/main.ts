@@ -64,6 +64,8 @@ export class WebApi {
     });
     this.router.all(PATH_HIERARCHY, allowMethods('GET'));
     describeRoute(this.router, 'get', PATH_HIERARCHY, {
+      group: 'api',
+      id: 'getHierarchy',
       responses: { 200: { description: 'hierarchy', schema: Hierarchy } },
       summary: 'everything there is, without values',
     });
@@ -73,6 +75,8 @@ export class WebApi {
     });
     this.router.all(PATH_VALUES, allowMethods('GET'));
     describeRoute(this.router, 'get', PATH_VALUES, {
+      group: 'api',
+      id: 'getValues',
       responses: { 200: { description: 'values', schema: Values } },
       summary: 'current values of all interactions',
     });
@@ -92,12 +96,16 @@ export class WebApi {
     });
     this.router.all(PATH_STREAM, allowMethods('GET'));
     describeRoute(this.router, 'get', PATH_STREAM, {
+      group: 'api',
+      id: 'getStream',
       responses: { 426: errorContent('only available as WebSocket') },
       summary: 'WebSocket, see the AsyncAPI document',
     });
     describeRoute(this.router, 'ws', PATH_STREAM, {
       description:
         'Clients which do not answer a ping for 25 seconds are disconnected.',
+      group: 'api',
+      id: 'streamValues',
       query: StreamQuery,
       receives: {
         ping: {

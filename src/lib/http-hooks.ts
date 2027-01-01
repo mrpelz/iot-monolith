@@ -106,6 +106,8 @@ export const httpHooks = (serialization: Serialization<object>): Router => {
       sendValue(getInteraction(id), follow, response),
   );
   describeRoute(router, 'get', PATH_HOOKS, {
+    group: 'hooks',
+    id: 'readInteraction',
     query: Query,
     responses,
     summary: 'read an interaction',
@@ -141,6 +143,8 @@ export const httpHooks = (serialization: Serialization<object>): Router => {
     body: z
       .unknown()
       .meta({ description: 'new value, its type depends on the interaction' }),
+    group: 'hooks',
+    id: 'writeInteraction',
     query: Query,
     responses: { ...responses, 405: errorContent('interaction is read-only') },
     summary: 'write an interaction',

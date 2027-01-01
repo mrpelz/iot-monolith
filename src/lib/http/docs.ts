@@ -57,6 +57,8 @@ export const docsRouter = (
   });
   router.all(PATH_ASYNCAPI, allowMethods('GET'));
   describeRoute(router, 'get', PATH_ASYNCAPI, {
+    group: 'documentation',
+    id: 'getAsyncApi',
     responses: {
       200: {
         description: 'AsyncAPI document',
@@ -77,6 +79,8 @@ export const docsRouter = (
   });
   router.all(PATH_OPENAPI, allowMethods('GET'));
   describeRoute(router, 'get', PATH_OPENAPI, {
+    group: 'documentation',
+    id: 'getOpenApi',
     responses: {
       200: {
         description: 'this document',

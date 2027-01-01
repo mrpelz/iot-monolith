@@ -66,7 +66,7 @@ const getEntries = (memory: LogMemory, cursor: string | undefined) => {
 /** Offers what is kept in `memory`. */
 export const logRouter = (
   path: string,
-  summary: string,
+  description: { id: string; summary: string },
   memory: LogMemory,
   timeZone?: string,
 ): Router => {
@@ -87,7 +87,11 @@ export const logRouter = (
     );
   });
   router.all(path, allowMethods('GET'));
-  describeRoute(router, 'get', path, { ...documentation, summary });
+  describeRoute(router, 'get', path, {
+    ...documentation,
+    ...description,
+    group: 'log',
+  });
 
   return router;
 };

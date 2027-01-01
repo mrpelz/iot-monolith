@@ -14,6 +14,8 @@ generalRouter.get('/health', (_request, response) => {
   response.type('text').send('ok\n');
 });
 describeRoute(generalRouter, 'get', '/health', {
+  group: 'general',
+  id: 'getHealth',
   responses: { 200: { contentType: 'text/plain', description: '`ok`' } },
   summary: 'whether requests are answered',
 });
@@ -24,6 +26,8 @@ generalRouter.get('/metrics', async (_request, response) => {
   response.end(await register.metrics());
 });
 describeRoute(generalRouter, 'get', '/metrics', {
+  group: 'general',
+  id: 'getMetrics',
   responses: {
     200: { contentType: 'text/plain', description: 'format of Prometheus' },
   },
@@ -34,6 +38,8 @@ generalRouter.get('/version', (_request, response) => {
   response.type('text').send(version);
 });
 describeRoute(generalRouter, 'get', '/version', {
+  group: 'general',
+  id: 'getVersion',
   responses: {
     200: { contentType: 'text/plain', description: 'e.g. `11.1.0`' },
   },
@@ -46,6 +52,8 @@ generalRouter.get('/diagnostics', (_request, response) => {
 describeRoute(generalRouter, 'get', '/diagnostics', {
   description:
     'Only contains what does not change while the application is running.',
+  group: 'general',
+  id: 'getDiagnostics',
   responses: { 200: { description: 'diagnostics', schema: Diagnostics } },
   summary: 'how the application is running',
 });
