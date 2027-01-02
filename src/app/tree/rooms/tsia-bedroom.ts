@@ -189,6 +189,7 @@ const $init: InitFunction = (room, introspection) => {
   );
 
   floorplanTracker.registerDoor('tsiaBedroom', door_.open.state);
+  floorplanTracker.registerLight('tsiaBedroom', allLights.main.state);
 };
 
 export const tsiaBedroom = {

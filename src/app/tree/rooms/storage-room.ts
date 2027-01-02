@@ -279,6 +279,7 @@ export const scenes = {
 const $init: InitFunction = (room, introspection) => {
   const { washerDryerBridge } = devices;
   const { ceilingLight, door: door_, motion } = properties;
+  const { allLights } = groups;
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
@@ -442,6 +443,7 @@ const $init: InitFunction = (room, introspection) => {
   });
 
   floorplanTracker.registerDoor('storageRoom', door_.open.state);
+  floorplanTracker.registerLight('storageRoom', allLights.main.state);
   floorplanTracker.registerMotion('storageRoom', motion.state);
 };
 

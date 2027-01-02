@@ -711,6 +711,7 @@ const $init: InitFunction = (room, introspection) => {
   }
 
   floorplanTracker.registerDoor('mrpelzBedroom', door_.open.state);
+  floorplanTracker.registerLight('mrpelzBedroom', allLights.main.state);
 };
 
 export const mrpelzBedroom = {

@@ -15,9 +15,14 @@ import { outputGrouping } from '../../../lib/tree/properties/actuators.js';
 import { timer } from '../../../lib/tree/properties/logic.js';
 import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
-import { trackedRoom } from '../floorplan-tracker.js';
+import {
+  trackedDoor,
+  trackedRoom,
+  trackedSubarea,
+} from '../floorplan-tracker.js';
 import { properties as livingRoomProperties } from './living-room.js';
 
 export const devices = {
@@ -51,6 +56,14 @@ export const properties = {
   ceilingLight: devices.ceilingLight.relay,
   floodlight: devices.floodlight.relay,
   floodlightTimer: timer(context, epochs.hour),
+  subareas: {
+    $: 'subareas' as const,
+    mrpelzDesk: trackedSubarea('office', 'mrpelzDesk'),
+    officeCupboard: trackedSubarea('office', 'officeCupboard'),
+    tinkerTable: trackedSubarea('office', 'tinkerTable'),
+    tsiaDesk: trackedSubarea('office', 'tsiaDesk'),
+  },
+  trackedWindow: trackedDoor('balcony'),
   tracking: trackedRoom('office'),
   window: window(context, devices.windowSensor, 'open'),
 };
@@ -80,6 +93,7 @@ const $init: InitFunction = async (room, introspection) => {
     wallswitchTop,
   } = instances;
   const { ceilingLight, floodlight, floodlightTimer } = properties;
+  const { allLights } = groups;
 
   const p = makePathStringRetriever(introspection);
   const l = makeCustomStringLogger(
@@ -218,6 +232,8 @@ const $init: InitFunction = async (room, introspection) => {
       ),
     ),
   );
+
+  floorplanTracker.registerLight('office', allLights.main.state);
 };
 
 export const office = {

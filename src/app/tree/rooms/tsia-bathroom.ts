@@ -670,6 +670,7 @@ const $init: InitFunction = (room, introspection) => {
   });
 
   floorplanTracker.registerDoor('tsiaBathroom', door_.open.state);
+  floorplanTracker.registerLight('tsiaBathroom', allLights.main.state);
   floorplanTracker.registerMotion('tsiaBathroom', motion.state);
 };
 

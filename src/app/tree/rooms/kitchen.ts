@@ -14,9 +14,15 @@ import {
 } from '../../../lib/tree/properties/actuators.js';
 import { inputGrouping, window } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger } from '../../logging.js';
 import { ev1527Transport } from '../bridges.js';
-import { trackedRoom } from '../floorplan-tracker.js';
+import {
+  trackedDevice,
+  trackedDoor,
+  trackedRoom,
+  trackedSubarea,
+} from '../floorplan-tracker.js';
 
 export const devices = {
   ceilingLight: sonoffBasic(
@@ -46,12 +52,26 @@ export const instances = {
 
 export const properties = {
   ceilingLight: devices.ceilingLight.relay,
+  dishwasher: {
+    $: 'dishwasher' as const,
+    door: trackedDevice('dishwasher', 'door'),
+    running: trackedDevice('dishwasher', 'running'),
+    sign: trackedDevice('dishwasher', 'sign'),
+  },
   ledLeftCWhite: devices.ledsLeft.ledG,
   ledLeftFloodlight: devices.ledsLeft.ledB,
   ledLeftWWhite: devices.ledsLeft.ledR,
   ledRightCWhite: devices.ledsRight.ledB,
   ledRightFloodlight: devices.ledsRight.ledW1,
   ledRightWWhite: devices.ledsRight.ledG,
+  subareas: {
+    $: 'subareas' as const,
+    dishwasher: trackedSubarea('kitchen', 'dishwasher'),
+    sink: trackedSubarea('kitchen', 'sink'),
+    stove: trackedSubarea('kitchen', 'stove'),
+    workAreaRight: trackedSubarea('kitchen', 'workAreaRight'),
+  },
+  trackedWindow: trackedDoor('kitchenTerrace'),
   tracking: trackedRoom('kitchen'),
   window: window(context, devices.windowSensor, 'open'),
 };
@@ -220,6 +240,8 @@ const $init: InitFunction = async (room, introspection) => {
       `${p(wallswitchBack)} ${wallswitchBack.state.longPress.name}`,
     ),
   );
+
+  floorplanTracker.registerLight('kitchen', allLights.main.state);
 };
 
 export const kitchen = {

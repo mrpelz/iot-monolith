@@ -41,11 +41,12 @@ import {
 } from '../../../lib/tree/properties/sensors.js';
 import { context } from '../../context.js';
 import { pjlinkPassword } from '../../environment.js';
+import { floorplanTracker } from '../../floorplan-tracker.js';
 import { logger } from '../../logging.js';
 import { every5Seconds, every30Seconds } from '../../timings.js';
 import { overriddenLed, sunlightLeds } from '../../util.js';
 import { ev1527Transport } from '../bridges.js';
-import { trackedRoom } from '../floorplan-tracker.js';
+import { trackedRoom, trackedSubarea } from '../floorplan-tracker.js';
 
 const AVR_DEBUG_CONNECT = false;
 const PJLINK_DEBUG_CONNECT = false;
@@ -237,6 +238,12 @@ export const properties = {
     ),
   },
   standingLamp: devices.standingLamp.relay,
+  subareas: {
+    $: 'subareas' as const,
+    couch: trackedSubarea('livingRoom', 'couch'),
+    drinksFridge: trackedSubarea('livingRoom', 'drinksFridge'),
+    terrarium: trackedSubarea('livingRoom', 'terrarium'),
+  },
   terrariumLedRed: overriddenLed(
     devices.terrariumLeds.ledB,
     isTerrariumLedsOverride,
@@ -298,7 +305,7 @@ const $init: InitFunction = async (room, introspection) => {
     terrariumLedRed,
     terrariumLedTop,
   } = properties;
-  const { media } = groups;
+  const { allLights, media } = groups;
   const { terrariumLedsOverride } = scenes;
 
   const p = makePathStringRetriever(introspection);
@@ -522,6 +529,8 @@ const $init: InitFunction = async (room, introspection) => {
       isTerrariumLedsOverride.set(value, origin);
     },
   );
+
+  floorplanTracker.registerLight('livingRoom', allLights.main.state);
 };
 
 export const livingRoom = {

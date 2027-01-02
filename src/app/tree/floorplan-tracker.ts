@@ -19,6 +19,7 @@ export const trackedCamera = (name: string) => {
   const cameraState = floorplanTracker_.observeCamera(name);
 
   return {
+    $: 'trackedCamera' as const,
     connected: getter(ValueType.BOOLEAN, cameraState.connected),
     drift: getter(ValueType.STRING, cameraState.drift),
     fps: getter(ValueType.NUMBER, cameraState.fps, 'fps'),
@@ -33,6 +34,7 @@ export const trackedDevice = (device: string, part: string) => {
   const deviceState = floorplanTracker_.observeDevice(device, part);
 
   return {
+    $: 'trackedDevice' as const,
     occluded: getter(ValueType.BOOLEAN, deviceState.occluded),
     raw: getter(ValueType.STRING, deviceState.raw),
     since: getter(ValueType.NUMBER, deviceState.since, 'date'),
@@ -44,6 +46,7 @@ export const trackedDoor = (name: string) => {
   const doorState = floorplanTracker_.observeDoor(name);
 
   return {
+    $: 'trackedDoor' as const,
     lastPassedBy: getter(ValueType.RAW, doorState.lastPassedBy),
     occluded: getter(ValueType.BOOLEAN, doorState.occluded),
     raw: getter(ValueType.BOOLEAN, doorState.raw),
@@ -56,6 +59,7 @@ const trackedPerson = (name: string) => {
   const personState = floorplanTracker_.observePerson(name);
 
   return {
+    $: 'trackedPerson' as const,
     activity: getter(ValueType.STRING, personState.activity),
     aliases: getter(ValueType.RAW, personState.aliases),
     areas: getter(ValueType.RAW, personState.areas),
@@ -93,6 +97,7 @@ export const trackedRoom = (name: string) => {
   const roomState = floorplanTracker_.observeRoom(name);
 
   return {
+    $: 'trackedRoom' as const,
     areas: getter(ValueType.RAW, roomState.areas),
     confidence: getter(ValueType.NUMBER, roomState.confidence),
     devices: getter(ValueType.RAW, roomState.devices),
@@ -118,6 +123,7 @@ export const trackedSubarea = (room: string, area: string) => {
   const subareaState = floorplanTracker_.observeSubarea(room, area);
 
   return {
+    $: 'trackedSubarea' as const,
     motion: getter(ValueType.RAW, subareaState.motion),
     occupancyCorrelationId: getter(
       ValueType.STRING,

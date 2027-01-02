@@ -707,6 +707,7 @@ const $init: InitFunction = async (room, introspection) => {
   });
 
   floorplanTracker.registerDoor('mrpelzBathroom', door_.open.state);
+  floorplanTracker.registerLight('mrpelzBathroom', allLights.main.state);
   floorplanTracker.registerMotion('mrpelzBathroom', motion.state);
 };
 
