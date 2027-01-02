@@ -124,6 +124,7 @@ export const trackedSubarea = (room: string, area: string) => {
 
   return {
     $: 'trackedSubarea' as const,
+    confidence: getter(ValueType.NUMBER, subareaState.confidence),
     motion: getter(ValueType.RAW, subareaState.motion),
     occupancyCorrelationId: getter(
       ValueType.STRING,
